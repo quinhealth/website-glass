@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lunar website glass: local demo</title>
+<!-- Mirrors the Webflow test build (Lunar 27): the same wrapper, classes and token names, so the script can be tried locally. -->
+<style>
+:root{--_lunar-color---bg:#fafafa;--_lunar-color---ink:#21242d;--_lunar-color---ink-2:#3d4150;--_lunar-color---muted:#7a7e8a;--_lunar-color---line:#e6e6e8;--_lunar-color---btn:#21242d;--_lunar-color---btn-ink:#fff}
+.theme-dark{--_lunar-color---bg:#21242d;--_lunar-color---ink:#eceef3;--_lunar-color---ink-2:#c3c6d1;--_lunar-color---muted:#8d919c;--_lunar-color---line:#373b47;--_lunar-color---btn:#eceef3;--_lunar-color---btn-ink:#21242d}
+body{margin:0}
+.lunar-page{min-height:100vh;background:var(--_lunar-color---bg);color:var(--_lunar-color---ink);font:500 17px/1.55 "Messina Sans",system-ui,sans-serif;overflow-x:clip}
+.nav{display:flex;justify-content:space-between;align-items:center;height:68px;padding:0 clamp(20px,3.6vw,52px);position:sticky;top:0;z-index:20}
+.nav-links{display:flex;gap:28px;font-size:13px}.nav-link{color:var(--_lunar-color---ink-2);text-decoration:none}
+.logo{font-weight:600;font-size:20px;color:inherit;text-decoration:none}
+.btn-solid{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:4px;background:var(--_lunar-color---btn);color:var(--_lunar-color---btn-ink);font-size:13px;text-decoration:none}
+.hero{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;min-height:100svh;margin-top:-68px;padding:0 clamp(20px,3.6vw,52px) 9vh}
+.hero-title{position:relative;z-index:2;font-size:clamp(44px,5.4vw,78px);line-height:1.04;letter-spacing:-.03em;font-weight:500;margin:0;padding-bottom:32px;border-bottom:1px solid var(--_lunar-color---line)}
+.hero-row{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;gap:40px;padding-top:28px}
+.hero-lede{color:var(--_lunar-color---muted);max-width:46ch;margin:0}
+.glass-stage{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.thesis{min-height:90vh;padding:20vh clamp(20px,3.6vw,52px);max-width:40ch;font-size:32px;line-height:1.2}
+.media{height:70vh;margin:0 clamp(20px,3.6vw,52px);background:#eee;border-radius:4px}
+.themebar{position:fixed;right:14px;bottom:14px;z-index:30;display:flex;gap:4px}
+</style>
+</head>
+<body>
+<div class="lunar-page" id="lunar-page">
+  <header class="nav"><a class="logo" href="#top">Lunar</a><nav class="nav-links"><a class="nav-link" href="#top">Home</a><a class="nav-link" href="#about">About</a><a class="nav-link" href="#careers">Careers</a></nav><a class="btn-solid" href="#contact">Get in touch</a></header>
+  <section class="hero" id="top">
+    <div class="glass-stage" id="glass-stage"></div>
+    <h1 class="hero-title">One platform. Built for the age of AI.</h1>
+    <div class="hero-row"><p class="hero-lede">Lunar is a stealth technology company rethinking the foundational software that modern hospitals run on.</p><a class="btn-solid" href="#about">Learn more</a></div>
+  </section>
+  <section id="about"><div class="thesis">You can’t run tomorrow’s medicine on yesterday’s infrastructure.</div></section>
+  <div class="media"></div>
+  <div style="height:60vh"></div>
+</div>
+<div class="themebar"><button data-lunar-theme="light">Light</button><button data-lunar-theme="dark">Dark</button></div>
+<script src="../dist/lunar-glass.js" defer></script>
+</body>
+</html>

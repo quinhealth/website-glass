@@ -12,8 +12,10 @@ import markup from './hero/markup.js';
 import { runHero } from './hero/engine.js';
 import { defineApps } from './hero/apps.js';
 import { setTheme, wireThemeButtons } from './theme.js';
+import { startDebug } from './debug.js';
 
 const VERSION = __VERSION__;
+startDebug(VERSION); /* only with ?glassdebug in the URL; see src/debug.js */
 
 function addOnce(id, make) { if (!document.getElementById(id)) document.head.appendChild(Object.assign(make(), { id })); }
 

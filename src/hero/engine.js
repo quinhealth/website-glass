@@ -3,6 +3,7 @@
    (the section the stack settles beside, and the element it feathers out above) come from options. */
 export function runHero(host, opts) {
 const $ = id => document.getElementById(id);
+const dbg = (type, data) => { const d = window.__glassDebug; if (d) d.log(type, data); };
 const gx = $('gx'), stage = $('stage'), cam = $('cam'), cursor = $('cursor'), panel = $('panel');
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -380,20 +381,36 @@ const HPLAN = (() => { /* hospital floor plan, ported from Glass Layers (Hospita
   const s = 1.2; return `<svg viewBox="0 0 1200 1050" aria-hidden="true"><g transform="translate(${(1200 - B * s) / 2} ${(1050 - B * s) / 2}) scale(${s})">${o.join('')}</g></svg>`; })();
 window.__HPLAN = HPLAN; /* also drawn onto the liquid glass bottom sheet (js/stack3d.js) */
 const LAYCAM = { aim: [1400, 360], s: .62, /* was .6: about 25px larger on a laptop screen */ ry: 0, rx: 58, rz: 45, px: 600, py: 525 }, GAP = 200;
-let sp = 0, spOff = 0, scrollT = 0, ghostsMade = false;
+let sp = 0, spT = 0, easing = false, spOff = 0, scrollT = 0, ghostsMade = false, s1Abs = 0, mediaAbs = 1e9;
 const thesis = document.querySelector(opts.handover || '#about'), heroFade = host.querySelector('.hero-fade'); /* the section the glass stack settles beside (v4: the thesis); without it the stack settles after one screen of scroll */
 const mixCam = (a, b, k) => ({ aim: [lerp(a.aim[0], b.aim[0], k), lerp(a.aim[1], b.aim[1], k)], s: lerp(a.s, b.s, k), ry: lerp(a.ry, b.ry, k), rx: lerp(a.rx, b.rx, k), rz: lerp(a.rz, b.rz, k), px: lerp(a.px, b.px, k), py: lerp(a.py, b.py, k) });
 const camT2 = c => `translate3d(${c.aim[0].toFixed(1)}px,${c.aim[1].toFixed(1)}px,0) scale(${c.s.toFixed(4)}) rotateY(${c.ry.toFixed(2)}deg) rotateX(${c.rx.toFixed(2)}deg) rotateZ(${c.rz.toFixed(2)}deg) translate3d(${(-c.px).toFixed(1)}px,${(-c.py).toFixed(1)}px,0)`;
+/* v0.2: the settle point and the media panel's position are measured on load, resize, font load and layout changes,
+   not on every scroll event, so a font swap or a late image mid-scroll can't make the stack jump */
+function measure(why) {
+  const r = thesis ? thesis.getBoundingClientRect() : null;
+  const s = r ? Math.max(1, scrollY + r.top + r.height / 2 - innerHeight / 2) : Math.max(1, innerHeight * .9);
+  const m = mediaEl ? mediaEl.getBoundingClientRect().top + scrollY : 1e9;
+  if (s1Abs && Math.abs(s - s1Abs) > 2 && booted) easing = true;
+  if (s1Abs && Math.abs(s - s1Abs) > 2) dbg('settle-moved', { why, from: Math.round(s1Abs), to: Math.round(s), scrollY: Math.round(scrollY), sp: +sp.toFixed(3) });
+  s1Abs = s; mediaAbs = m;
+}
 function scrollState() {
-  if (!wide || reduce || !booted) { sp = 0; spOff = 0; return; }
-  const r = thesis ? thesis.getBoundingClientRect() : null, s1 = r ? Math.max(1, scrollY + r.top + r.height / 2 - innerHeight / 2) : Math.max(1, innerHeight * .9);
-  sp = clamp(scrollY / s1); spOff = Math.max(0, scrollY - s1);
+  if (!wide || reduce || !booted) { sp = spT = 0; spOff = 0; return; }
+  if (!s1Abs) measure('first');
+  spT = clamp(scrollY / s1Abs); spOff = Math.max(0, scrollY - s1Abs);
   const off = spOff > innerHeight * 1.05; if (off !== !vis) { vis = !off; gx.style.visibility = off ? 'hidden' : ''; start(); }
   W(gx, 'transform', `translate3d(0,${(-spOff).toFixed(1)}px,0)`);
   /* feather: the glass fades out over the 220px above the media panel instead of running into it */
-  const my = mediaEl ? Math.round(mediaEl.getBoundingClientRect().top + spOff) : 1e9;
+  const my = Math.round(mediaAbs - scrollY + spOff);
   const fm = my < innerHeight * 2.2 ? `linear-gradient(180deg,#000 0,#000 ${my - 260}px,transparent ${my - 40}px)` : 'none';
   W(gx, 'webkitMaskImage', fm); W(gx, 'maskImage', fm);
+}
+/* v0.2: the shown progress follows the scroll exactly. When the settle point itself moves under the visitor
+   (a font swap, a late image, a resize), the progress would jump, so it eases to the new value over a few frames */
+function followScroll() {
+  const d = spT - sp; if (!d) { easing = false; return; }
+  if (easing && Math.abs(d) > .01 && !reduce) { if (Math.abs(d) > .05) dbg('sp-jump', { from: +sp.toFixed(3), to: +spT.toFixed(3) }); sp += d * .3; } else { sp = spT; easing = false; }
 }
 const mediaEl = document.querySelector(opts.feather || '.media'); /* the glass feathers out above this element */
 function render(t, clock) {
@@ -405,7 +422,7 @@ function render(t, clock) {
   W(stage, 'opacity', f3(1 - seg(off, .1, .85))); W($('hplan'), 'opacity', f3(seg(sp, .35, .9)));
   const gOn = sp > 0; if (gOn) ghostsMade = true; [1, 2].forEach(n => { const g = $('gh' + n); W(g, 'display', ghostsMade ? 'block' : 'none'); W(g, 'visibility', gOn ? '' : 'hidden'); if (gOn) { W(g, 'transform', `translateZ(${(-gp * n).toFixed(1)}px)`); W(g, 'opacity', f3(Math.min(1, k * 1.6) * 1)); } });
   W($('shade'), 'opacity', f3(.22 * (1 - k))); W(heroFade, 'opacity', f3(1 - seg(sp, 0, .12)));
-  const ug = $('uglow'); W(ug, 'display', gOn ? 'block' : 'none'); if (gOn) W(ug, 'opacity', f3(k * .55));
+  const ug = $('uglow'); W(ug, 'display', 'block'); W(ug, 'visibility', gOn ? '' : 'hidden'); if (gOn) W(ug, 'opacity', f3(k * .55)); /* v0.2: always laid out, so the first scroll doesn't lay it out */
   { const ao = seg(sp, .3, .7); W($('apps'), 'opacity', f3(ao)); W($('apps'), 'visibility', ao > 0 ? 'visible' : 'hidden'); } /* the app icons fade in as the UI fades out */
   W($('blueL'), 'opacity', f3(k)); W($('glossL'), 'opacity', f3(k)); W(document.documentElement, '--warm', k.toFixed(2)); W($('face'), '--rim', f3(S.tileRim * (1 - .6 * k))); /* thinner, softer white rim on the top sheet as it becomes real glass */ /* page and glass ground warm together */
   { const lp = 95 - 75 * seg(sp, .2, 1) - 45 * Math.min(off, 1); W($('glossL'), 'backgroundPosition', `${lp.toFixed(1)}% ${lp.toFixed(1)}%,0 0,0 0,0 0`); } /* the reflected light sweeps across the top sheet as you scroll, and keeps going as it scrolls away */ W($('slab'), '--blue', f3(k)); /* the top sheet's edges pick up the blue too */ W($('floorP'), 'opacity', f3(1 - k)); /* fade out the grey floor shadow as the stack forms */
@@ -420,28 +437,38 @@ function render(t, clock) {
 /* cover-fit the 1920x1080 stage into the hero (4% overscan so the turn never shows an edge) */
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let held = false, firstLoop = true, booted = false, t = 0, clock = 0, last = 0, lastR = 0, vis = true, raf = 0;
-const fit = () => { const b = gx.getBoundingClientRect(); fitS = +(Math.max(b.width / 1920, b.height / 1080) * 1.04).toFixed(4); wide = b.width / b.height >= 1.1; gx.classList.toggle('run', wide && !reduce); scrollState(); if (booted && reduce) render(sc.still, 6); };
+const fit = () => { const b = gx.getBoundingClientRect(); fitS = +(Math.max(b.width / 1920, b.height / 1080) * 1.04).toFixed(4); wide = b.width / b.height >= 1.1; gx.classList.toggle('run', wide && !reduce); if (booted) measure('resize'); dbg('resize', { w: Math.round(b.width), h: Math.round(b.height), wide }); scrollState(); if (booted && reduce) render(sc.still, 6); };
 /* 30 frames a second is plenty for UI this calm, and halves the work. Paused off screen and in background tabs */
-const loop = now => { raf = vis && !document.hidden ? requestAnimationFrame(loop) : 0; if (now - lastR < 31 && now - scrollT > 250) return;
+const loop = now => { raf = vis && !document.hidden ? requestAnimationFrame(loop) : 0; if (now - lastR < 31 && now - scrollT > 250 && sp === spT) return;
   const dt = Math.min(.1, (now - last) / 1000); last = lastR = now; clock = (clock + dt) % 4800; if (sp < .36 && !held) t += dt;
-  if (t >= sc.dur) { t = 0; firstLoop = false; show(si + 1); } render(t, clock); };
+  if (t >= sc.dur) { t = 0; firstLoop = false; show(si + 1); } followScroll(); render(t, clock); };
 const start = () => { if (!raf && vis && !document.hidden && !reduce) { last = lastR = performance.now(); raf = requestAnimationFrame(loop); } };
 ASST.still = 11.5; CLAIMS.still = 14.5; CHART.still = 12; MR.still = 13;
-window.__heroGlass = { get sp() { return sp; }, seek: x => { t = x; }, go: n => { show(ORDER.findIndex(s => s.name === n)); t = 0; }, get t() { return t; }, get scene() { return sc.name; } };
+window.__heroGlass = { get sp() { return sp; }, get spTarget() { return spT; }, get booted() { return booted; }, seek: x => { t = x; }, go: n => { show(ORDER.findIndex(s => s.name === n)); t = 0; }, get t() { return t; }, get scene() { return sc.name; } };
 /* boot after first paint, when the browser is idle: the headline and page show first, the glass fades in after */
-function boot() {
+function boot(trigger) {
   if (booted) return; booted = true;
+  const b0 = performance.now();
   buildSlab(); applyLook(); show(0);
+  ghostsMade = true; /* v0.2: lay out the two back sheets now (hidden), not on the first scroll */
   new ResizeObserver(fit).observe(gx); fit();
   if (reduce) { curOn = false; render(sc.still, 6); gx.classList.add('in'); return; }
   /* draw the first frame while hidden, wait for Inter (the product UI face, max 1.5s), then fade in and start the timeline */
+  measure('boot'); scrollState(); sp = spT; /* already scrolled when it starts: begin at the scroll position, no catch-up */
   t = 0; render(0, 0); held = true;
-  const fontOk = document.fonts ? Promise.race([document.fonts.load('500 24px Inter'), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
-  fontOk.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { gx.classList.add('in'); setTimeout(() => { held = false; t = 0; }, 500); })));
+  const early = scrollY > 0; /* the visitor is already scrolling: don't hold the fade-in for the font */
+  const fontOk = early || !document.fonts ? Promise.resolve() : Promise.race([document.fonts.load('500 24px Inter'), new Promise(r => setTimeout(r, 1500))]);
+  dbg('boot', { trigger: trigger || 'idle', scrollY: Math.round(scrollY), sp: +sp.toFixed(3), wide, buildMs: Math.round(performance.now() - b0) });
+  fontOk.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { gx.classList.add('in'); dbg('glass-in', { scrollY: Math.round(scrollY), sp: +sp.toFixed(3) }); setTimeout(() => { held = false; t = 0; }, 500); })));
+  /* re-measure the settle point when the page's layout changes (fonts, late images, Webflow interactions) */
+  addEventListener('load', () => measure('load')); if (document.fonts) document.fonts.ready.then(() => measure('fonts'));
+  { let q = 0; new ResizeObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; measure('layout'); scrollState(); }); }).observe(document.body); }
   addEventListener('scroll', () => { scrollT = performance.now(); scrollState(); }, { passive: true }); scrollState();
   new IntersectionObserver(es => { if (!gx.classList.contains('run')) { vis = es[0].isIntersecting; start(); } }).observe(gx);
   document.addEventListener('visibilitychange', start); start();
 }
 const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
-if (document.readyState === 'complete') idle(boot, { timeout: 1200 }); else addEventListener('load', () => idle(boot, { timeout: 1200 }));
+if (document.readyState === 'complete') idle(() => boot('idle'), { timeout: 1200 }); else addEventListener('load', () => idle(() => boot('idle'), { timeout: 1200 }));
+/* v0.2: if the visitor scrolls before the glass has started, start it straight away rather than after the page goes idle */
+addEventListener('scroll', function first() { removeEventListener('scroll', first); dbg('first-scroll', { beforeBoot: !booted, scrollY: Math.round(scrollY) }); if (!booted) boot('scroll'); }, { passive: true });
 }

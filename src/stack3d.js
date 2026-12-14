@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id);
 const LOFF = +(window.__LOFF ?? 410), KEYX = +(window.__KEYX || 256), ENVY = +(window.__ENVY ?? 3.14);
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
+const dbg = (type, data) => { const d = window.__glassDebug; if (d) d.log(type, data); };
 
 function start() {
   const stage = $('stage'), camEl = $('cam'), world = $('world'), gx = $('gx');
@@ -23,6 +24,7 @@ function start() {
   const cv = renderer.domElement;
   Object.assign(cv.style, { position: 'absolute', left: 0, top: 0, width: W0 + 'px', height: H0 + 'px', opacity: 0, visibility: 'hidden', pointerEvents: 'none' });
   stage.insertBefore(cv, $('cursor'));
+  cv.addEventListener('webglcontextlost', () => dbg('webgl-lost', {})); cv.addEventListener('webglcontextrestored', () => dbg('webgl-restored', {}));
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -155,12 +157,14 @@ function start() {
   const F = new THREE.Matrix4().makeScale(1, -1, 1), M = new THREE.Matrix4(), T = new THREE.Matrix4();
   const place = (o, z) => { T.makeTranslation(0, 0, z); o.matrix.copy(F).multiply(M).multiply(T); o.matrixWorldNeedsUpdate = true; };
   let lastCam = '', lastGp = -1, fitPR = 0, shown = false, lastSig = '';
-  const frame = () => {
+  let firstReal = true;
+  const frame = force => { /* force: draw once while hidden (the warm-up below), without showing the canvas */
+    const f0 = performance.now();
     const hg = window.__heroGlass, sp = hg ? hg.sp : 0, x = seg(sp, .3, .55);
-    const vis = x > 0 && gx.style.visibility !== 'hidden' && !document.hidden;
+    const vis = force || (x > 0 && gx.style.visibility !== 'hidden' && !document.hidden);
     if (!vis) { if (shown) { shown = false; cv.style.visibility = 'hidden'; cv.style.opacity = 0; world.style.visibility = ''; } return; }
-    if (!shown) { shown = true; cv.style.visibility = ''; }
-    cv.style.opacity = x.toFixed(3); world.style.visibility = x >= 1 ? 'hidden' : ''; /* once the glass has fully taken over, the CSS sheets stop drawing */
+    if (!force) { if (!shown) { shown = true; cv.style.visibility = ''; }
+    cv.style.opacity = x.toFixed(3); world.style.visibility = x >= 1 ? 'hidden' : ''; } /* once the glass has fully taken over, the CSS sheets stop drawing */
     /* resolution follows the stage's on-screen scale */
     const sc = stage.getBoundingClientRect().width / W0, pr = Math.min(1.25, Math.max(.5, sc * (window.devicePixelRatio || 1))); /* capped at 1.25x (was 1.6x): about 40% fewer pixels */
     if (Math.abs(pr - fitPR) > .02) { fitPR = pr; renderer.setPixelRatio(pr); renderer.setSize(W0, H0, false); }
@@ -185,8 +189,22 @@ function start() {
     layers[1].visible = true; renderer.setRenderTarget(rtTop); renderer.render(scene, cam);
     layers[0].visible = true; appsTiles.visible = true; renderer.setRenderTarget(null);
     renderer.render(scene, cam);
+    if (force) lastSig = ''; else if (firstReal) { firstReal = false; dbg('webgl-first-frame', { ms: Math.round(performance.now() - f0), warmed: warm, sp: +sp.toFixed(3) }); }
   };
-  const loop = () => { requestAnimationFrame(loop); frame(); };
+  /* v0.2 warm-up: until now nothing was drawn in WebGL until the scroll reached the 3D stack, so the first visit
+     compiled every shader and uploaded every texture in the middle of the transition (later visits are fast because
+     the browser caches compiled shaders, which is why the stutter was hard to reproduce). Compile and draw one hidden
+     frame while the page is idle instead. */
+  let warm = false;
+  const warmUp = async () => { if (warm) return; const w0 = performance.now();
+    try { if (renderer.compileAsync) await renderer.compileAsync(scene, cam); } catch (e) { }
+    const c0 = performance.now(); try { frame(true); } catch (e) { }
+    warm = true; dbg('webgl-warm', { compileMs: Math.round(c0 - w0), drawMs: Math.round(performance.now() - c0) }); };
+  let warmAsked = false; /* after the hero glass has started and faded in, when the page is idle */
+  const loop = () => { requestAnimationFrame(loop); const hg = window.__heroGlass;
+    if (!warm && hg && hg.booted && !warmAsked) { warmAsked = true; setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 50)))(warmUp, { timeout: 2000 }), 700); }
+    if (!warm && hg && hg.sp > .2) warmUp(); /* scrolling fast: warm now, before the stack shows at .3 */
+    frame(); };
   requestAnimationFrame(loop);
   window.__stack3d = { renderer, scene };
   return true;

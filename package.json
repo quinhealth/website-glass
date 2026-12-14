@@ -1,6 +1,6 @@
 {
   "name": "@lunar/website-glass",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Lunar website glass: hero glass scenes, scroll handover into 3D liquid glass, and the feature panel glass, bundled as one script for the Webflow site.",
   "scripts": {

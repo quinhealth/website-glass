@@ -37,10 +37,12 @@ Add `?glassdebug` to any page URL (or run `localStorage.glassdebug = '1'` in the
 The Platform page's architecture sequence: the platform as a stack of Lunar glass layers that comes apart and returns layer by layer, then is sealed in a security shell. One file with the prebuilt three.js bundle (`vendor/three-lunar-r187.js`), the glass stack (`src/platform/arch-glass.js`) and the scroll sequence (`src/platform/arch.js`). The section's markup and styles are a code embed on the Webflow Platform page; the section stays hidden until this script runs. Source of truth for the design: the "Lunar website, Platform page" artifact.
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.3.0/dist/lunar-platform.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.3.1/dist/lunar-platform.js" defer></script>
 ```
 
 ## Changes
+
+- **0.3.1**: the Platform layer copy is editable in Webflow. The sequence reads the "Architecture copy" block on the page (`.arch-copy`, one `[data-layer]` group per layer plus `shell`, with `.arch-layer-name`, `.arch-layer-label`, `.arch-layer-desc`, `.arch-layer-tags`); empty fields or a dash keep the built-in copy.
 
 - **0.3.0**: adds `dist/lunar-platform.js` for the Platform page, including the fix for stale strips in the glass after a browser resize (the ground texture is reallocated when its size changes) and a body colour that three.js can read when it comes back as `color(srgb …)`.
 

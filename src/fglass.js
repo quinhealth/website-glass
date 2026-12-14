@@ -8,18 +8,22 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const host = document.getElementById('fglass3d');
-if (host) boot(host);
+/* v0.3.4: on phones and touch screens the glass is drawn lighter (1x pixels, no MSAA, smaller refraction pass) and only built
+   once the panel comes within a screen of view, so it isn't holding GPU memory alongside the hero while the page loads */
+const lite = matchMedia('(pointer: coarse)').matches || innerWidth < 768;
+if (host) { if (lite && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); boot(host); } }, { rootMargin: '100% 0px' }); io.observe(host); } else boot(host); }
 
 function boot(host) {
   const panel = host.parentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' }); }
+  try { renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: false, powerPreference: 'high-performance' }); }
   catch (e) { host.remove(); return; } /* no WebGL: the CSS gradient panel stays as it was */
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(lite ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.transmissionResolutionScale = .75;
+  renderer.transmissionResolutionScale = lite ? .5 : .75;
   host.appendChild(renderer.domElement);
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); renderer.setAnimationLoop(null); host.remove(); }); /* out of GPU memory: drop back to the CSS gradient panel */
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);

@@ -10,10 +10,23 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const dbg = (type, data) => { const d = window.__glassDebug; if (d) d.log(type, data); };
 
+let built = false;
 function start() {
   const stage = $('stage'), camEl = $('cam'), world = $('world'), gx = $('gx');
   if (!stage || !camEl || !window.__heroGlass) return false;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+  if (built) return true;
+  if (!window.__heroGlass.booted) return false; /* wait until the hero has measured itself (it sets .run on #gx) */
+  /* v0.3.4: phones and other narrow/portrait screens never get the 3D handover (#gx has no .run there), so the WebGL scene,
+     its environment map and render targets are not built at all. Building them anyway, plus the feature glass, ran iOS Safari
+     out of memory ("A problem repeatedly occurred"). If the screen later turns wide (tablet rotated), it is built then */
+  if (!gx.classList.contains('run')) {
+    if (!gx.__s3wait) { gx.__s3wait = new MutationObserver(() => { if (gx.classList.contains('run')) { gx.__s3wait.disconnect(); start(); } });
+      gx.__s3wait.observe(gx, { attributes: true, attributeFilter: ['class'] }); dbg('webgl-skipped', { reason: 'narrow screen' }); }
+    return true;
+  }
+  built = true;
+  const coarse = matchMedia('(pointer: coarse)').matches; /* touch devices (tablets): lower resolution cap */
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' }); /* no MSAA on the main canvas: the glass passes are already smoothed */ } catch (e) { return true; }
   let dirty = 1; /* set when a texture finishes drawing, so the next frame redraws */
@@ -24,7 +37,8 @@ function start() {
   const cv = renderer.domElement;
   Object.assign(cv.style, { position: 'absolute', left: 0, top: 0, width: W0 + 'px', height: H0 + 'px', opacity: 0, visibility: 'hidden', pointerEvents: 'none' });
   stage.insertBefore(cv, $('cursor'));
-  cv.addEventListener('webglcontextlost', () => dbg('webgl-lost', {})); cv.addEventListener('webglcontextrestored', () => dbg('webgl-restored', {}));
+  let lost = false; /* if the browser drops the WebGL context (memory pressure), fall back to the CSS sheets instead of a blank canvas */
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; shown = false; cv.style.visibility = 'hidden'; cv.style.opacity = 0; world.style.visibility = ''; dbg('webgl-lost', {}); }); cv.addEventListener('webglcontextrestored', () => { lost = false; lastSig = ''; dirty = 1; dbg('webgl-restored', {}); });
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -159,6 +173,7 @@ function start() {
   let lastCam = '', lastGp = -1, fitPR = 0, shown = false, lastSig = '';
   let firstReal = true;
   const frame = force => { /* force: draw once while hidden (the warm-up below), without showing the canvas */
+    if (lost) return;
     const f0 = performance.now();
     const hg = window.__heroGlass, sp = hg ? hg.sp : 0, x = seg(sp, .3, .55);
     const vis = force || (x > 0 && gx.style.visibility !== 'hidden' && !document.hidden);
@@ -166,7 +181,7 @@ function start() {
     if (!force) { if (!shown) { shown = true; cv.style.visibility = ''; }
     cv.style.opacity = x.toFixed(3); world.style.visibility = x >= 1 ? 'hidden' : ''; } /* once the glass has fully taken over, the CSS sheets stop drawing */
     /* resolution follows the stage's on-screen scale */
-    const sc = stage.getBoundingClientRect().width / W0, pr = Math.min(1.25, Math.max(.5, sc * (window.devicePixelRatio || 1))); /* capped at 1.25x (was 1.6x): about 40% fewer pixels */
+    const sc = stage.getBoundingClientRect().width / W0, pr = Math.min(coarse ? 1 : 1.25, Math.max(.5, sc * (window.devicePixelRatio || 1))); /* capped at 1.25x (was 1.6x): about 40% fewer pixels */
     if (Math.abs(pr - fitPR) > .02) { fitPR = pr; renderer.setPixelRatio(pr); renderer.setSize(W0, H0, false); }
     const ct = camEl.style.transform, gp = (() => { const m = /translateZ\((-?[\d.]+)px\)/.exec(($('gh1') || {}).style ? $('gh1').style.transform : ''); return m ? -parseFloat(m[1]) : 212; })();
     if (ct !== lastCam || gp !== lastGp) { lastCam = ct; lastGp = gp; M.fromArray(new DOMMatrix(ct).toFloat64Array());
@@ -210,4 +225,4 @@ function start() {
   return true;
 }
 /* wait for the hero engine to build its stage */
-(function wait(n) { if (!start() && n < 200) setTimeout(() => wait(n + 1), 100); })(0);
+(function wait(n) { if (!start() && n < 400) setTimeout(() => wait(n + 1), n < 200 ? 100 : 1000); })(0); /* the hero can boot late (on idle or first scroll), so keep checking for a few minutes */

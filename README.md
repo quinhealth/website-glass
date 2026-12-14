@@ -32,7 +32,17 @@ The script keeps `<html data-theme>` (read by the glass) and the `theme-dark` cl
 
 Add `?glassdebug` to any page URL (or run `localStorage.glassdebug = '1'` in the console to keep it on). A small panel shows the scroll progress, frame rate and recent events, and **Copy report** puts the full log on the clipboard: device, GPU, whether the script and fonts came from cache, when the glass started relative to the first scroll, settle-point moves, progress jumps, slow frames, layout shifts and the WebGL warm-up and first-frame times. Paste the report into a ticket when the hero misbehaves. Without the flag nothing is recorded.
 
+## Platform page (dist/lunar-platform.js)
+
+The Platform page's architecture sequence: the platform as a stack of Lunar glass layers that comes apart and returns layer by layer, then is sealed in a security shell. One file with the prebuilt three.js bundle (`vendor/three-lunar-r187.js`), the glass stack (`src/platform/arch-glass.js`) and the scroll sequence (`src/platform/arch.js`). The section's markup and styles are a code embed on the Webflow Platform page; the section stays hidden until this script runs. Source of truth for the design: the "Lunar website, Platform page" artifact.
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.3.0/dist/lunar-platform.js" defer></script>
+```
+
 ## Changes
+
+- **0.3.0**: adds `dist/lunar-platform.js` for the Platform page, including the fix for stale strips in the glass after a browser resize (the ground texture is reallocated when its size changes) and a body colour that three.js can read when it comes back as `color(srgb …)`.
 
 - **0.2.0**: steadier scroll handover. The 3D glass compiles its shaders and draws one hidden frame while the page is idle, instead of on the first scroll into the stack (the likely cause of a one-off stutter on first visits). The settle point is measured on load, resize, font load and layout change rather than on every scroll, and eases if it moves mid-scroll. A scroll before the glass has started now starts it straight away. The back sheets and under-glow are laid out at start. Adds debug mode.
 - **0.1.0**: first release.

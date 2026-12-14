@@ -1,12 +1,16 @@
 {
   "name": "@lunar/website-glass",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "Lunar website glass: hero glass scenes, scroll handover into 3D liquid glass, and the feature panel glass, bundled as one script for the Webflow site.",
   "scripts": {
-    "build": "node build.mjs",
+    "build": "node build.mjs && node build-platform.mjs",
     "demo": "npx serve -l 5173 ."
   },
-  "dependencies": { "three": "0.181.0" },
-  "devDependencies": { "esbuild": "^0.24.0" }
+  "dependencies": {
+    "three": "0.181.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
 }

@@ -14,7 +14,7 @@ All the code comes from the v4 prototype ("Lunar website, glass hero v4").
 2. Add this before `</body>` (Site settings → Custom code, or through the Webflow MCP as a hosted script):
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.2.0/dist/lunar-glass.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.2.1/dist/lunar-glass.js" defer></script>
 ```
 
 Optional settings on the `#glass-stage` div:

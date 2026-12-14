@@ -53,7 +53,10 @@ const W = (el, k, v) => { const c = el.__w || (el.__w = {}); if (c[k] === v) ret
 const f3 = x => (+x).toFixed(3);
 const pathAt = (P, t) => { let p = P[0].slice(1); for (let i = 0; i < P.length - 1; i++) if (t >= P[i][0]) { const q = P[i + 1], k = ease(seg(t, P[i][0], q[0])); p = [lerp(P[i][1], q[1], k), lerp(P[i][2], q[2], k)]; } return p; };
 const pulse = (t, k) => clamp(t < k + .15 ? eo(seg(t, k - .04, k + .06)) : 1 - eo(seg(t, k + .15, k + .45)));
-let zS = 1, curOn = true, stageRot = 0, fitS = 1, wide = true, dX = 0, dY = 0;
+let zS = 1, curOn = true, stageRot = 0, fitS = 1, wide = true, dX = 0, dY = 0, gW = 1920, gH = 1080, specPh = 0;
+const cover = (x, y, r) => { const a = r * RAD, c = Math.cos(a), s = Math.sin(a); let k = 0;
+  for (const qx of [-gW / 2 - x, gW / 2 - x]) for (const qy of [-gH / 2 - y, gH / 2 - y]) k = Math.max(k, Math.abs(c * qx + s * qy) / 960, Math.abs(-s * qx + c * qy) / 540);
+  return k * 1.01; };
 function placeCursor(p, op, sc) {
   W(cursor, 'opacity', f3(curOn ? op : 0)); if (!curOn || op <= 0) return; /* no layout reads while hidden */
   anchor.style.left = p[0] + 'px'; anchor.style.top = p[1] + 'px';
@@ -426,21 +429,21 @@ function render(t, clock) {
   { const ao = seg(sp, .3, .7); W($('apps'), 'opacity', f3(ao)); W($('apps'), 'visibility', ao > 0 ? 'visible' : 'hidden'); } /* the app icons fade in as the UI fades out */
   W($('blueL'), 'opacity', f3(k)); W($('glossL'), 'opacity', f3(k)); W(document.documentElement, '--warm', k.toFixed(2)); W($('face'), '--rim', f3(S.tileRim * (1 - .6 * k))); /* thinner, softer white rim on the top sheet as it becomes real glass */ /* page and glass ground warm together */
   { const lp = 95 - 75 * seg(sp, .2, 1) - 45 * Math.min(off, 1); W($('glossL'), 'backgroundPosition', `${lp.toFixed(1)}% ${lp.toFixed(1)}%,0 0,0 0,0 0`); } /* the reflected light sweeps across the top sheet as you scroll, and keeps going as it scrolls away */ W($('slab'), '--blue', f3(k)); /* the top sheet's edges pick up the blue too */ W($('floorP'), 'opacity', f3(1 - k)); /* fade out the grey floor shadow as the stack forms */
-  const d = reduce ? { x: 0, y: 0, r: 0 } : drift(clock); stageRot = d.r; dX = d.x; dY = d.y; zS = d.z || 1;
+  const d = reduce ? { x: 0, y: 0, r: 0 } : drift(clock); stageRot = d.r; dX = d.x; dY = d.y; zS = Math.max(d.z || 1, cover(d.x, d.y, d.r) / fitS);
   stage.style.transform = `translate(${d.x.toFixed(1)}px,${d.y.toFixed(1)}px) rotate(${d.r.toFixed(3)}deg) scale(${(fitS * zS).toFixed(4)})`;
   W($('fade'), 'opacity', f3(reduce || sp > .02 ? 0 : Math.max(firstLoop ? 0 : 1 - seg(t, 0, .7), seg(t, sc.dur - .7, sc.dur))));
   const spc = $('spec'); W(spc.parentNode, 'opacity', String(S.light));
-  W(spc, 'transform', `translateX(${((((clock * 95 + S.lightTilt * 12) % 2200) + 2200) % 2200 - 400).toFixed(0)}px) rotate(${18 + S.lightAz * .5}deg)`);
+  W(spc, 'transform', `translateX(${((((specPh + S.lightTilt * 12) % 2200) + 2200) % 2200 - 400).toFixed(0)}px) rotate(${18 + S.lightAz * .5}deg)`);
   if (sp < .36) sc.render(refs, t, clock);
 }
 
 /* cover-fit the 1920x1080 stage into the hero (4% overscan so the turn never shows an edge) */
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let held = false, firstLoop = true, booted = false, t = 0, clock = 0, last = 0, lastR = 0, vis = true, raf = 0;
-const fit = () => { const b = gx.getBoundingClientRect(); fitS = +(Math.max(b.width / 1920, b.height / 1080) * 1.04).toFixed(4); wide = b.width / b.height >= 1.1; gx.classList.toggle('run', wide && !reduce); if (booted) measure('resize'); dbg('resize', { w: Math.round(b.width), h: Math.round(b.height), wide }); scrollState(); if (booted && reduce) render(sc.still, 6); };
+const fit = () => { const b = gx.getBoundingClientRect(); gW = b.width; gH = b.height; fitS = +(Math.max(b.width / 1920, b.height / 1080) * 1.04).toFixed(4); wide = b.width / b.height >= 1.1; gx.classList.toggle('run', wide && !reduce); if (booted) measure('resize'); dbg('resize', { w: Math.round(b.width), h: Math.round(b.height), wide }); scrollState(); if (booted && reduce) render(sc.still, 6); };
 /* 30 frames a second is plenty for UI this calm, and halves the work. Paused off screen and in background tabs */
 const loop = now => { raf = vis && !document.hidden ? requestAnimationFrame(loop) : 0; if (now - lastR < 31 && now - scrollT > 250 && sp === spT) return;
-  const dt = Math.min(.1, (now - last) / 1000); last = lastR = now; clock = (clock + dt) % 4800; if (sp < .36 && !held) t += dt;
+  const dt = Math.min(.1, (now - last) / 1000); last = lastR = now; clock = (clock + dt) % 4800; specPh = (specPh + dt * 95) % 2200; if (sp < .36 && !held) t += dt;
   if (t >= sc.dur) { t = 0; firstLoop = false; show(si + 1); } followScroll(); render(t, clock); };
 const start = () => { if (!raf && vis && !document.hidden && !reduce) { last = lastR = performance.now(); raf = requestAnimationFrame(loop); } };
 ASST.still = 11.5; CLAIMS.still = 14.5; CHART.still = 12; MR.still = 13;

@@ -199,6 +199,10 @@ addEventListener('keydown',e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
 addEventListener('resize',()=>{measure();if(root.classList.contains('mesh'))drawGrain();read();cu=tg;frame(cu)});
 lis.forEach(li=>li.querySelector('button').addEventListener('click',()=>{const i=+li.dataset.i,u=i===8?12.6:2.75+i;scrollTo({top:top0()+sOf(u)/S*maxS(),behavior:RM?'auto':'smooth'})}));
 root.querySelectorAll('.vt button').forEach(b=>b.addEventListener('click',()=>{const on=b.dataset.v==='persp';if(!GLS)return;GLS.setPersp(on);root.querySelectorAll('.vt button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));frame(cu)}));
+/* page warm-up, as on the homepage: the page ground warms one step (bg to bg-warm) as you scroll down to the stack, reaching
+   full warmth as the panel pins, and stays warm below it. Drives --warm on <html>, which the site's page and nav colours read */
+{const de=document.documentElement;let wv='';const warm=()=>{const t=root.getBoundingClientRect().top+scrollY,k=Math.min(1,Math.max(0,scrollY/Math.max(1,t))),v=(k*k*(3-2*k)).toFixed(2);if(v!==wv){wv=v;de.style.setProperty('--warm',v)}};
+ addEventListener('scroll',warm,{passive:true});addEventListener('resize',warm);warm();}
 window.__arch={go:u=>{cancelAnimationFrame(raf);raf=0;cu=tg=u;frame(u)},redraw:()=>frame(cu),persp:on=>{if(!GLS)return false;GLS.setPersp(on);frame(cu);return true},get state(){return{u:cu,tg,y:scrollY}},ground:g=>{root.classList.toggle('warm',g==='warm');root.classList.toggle('mesh',g==='mesh');measure();if(g==='mesh')drawGrain();if(GLS)GLS.setGround(g);frame(cu)},full:on=>{if(GLS){GLS.setFull(on);frame(cu)}},shell:m=>{if(GLS){GLS.setShell(m);frame(cu)}},yaw:d=>{YAW=d;frame(cu)}};
 measure();read();cu=tg;frame(cu);
 }

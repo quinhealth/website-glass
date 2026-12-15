@@ -142,6 +142,8 @@ function frame(u){
  const sa=ease(seg(u,11.55,11.9));if(sa>ba){ba=sa;best=8}
  if(best!==shown&&best>=0){fill(best);shown=best}
  co.style.opacity=ba.toFixed(3);co.classList.toggle('sheet',!wide);
+  /* the explainer slides in from the right as it fades in, and drifts a little to the left as it fades out (ba is already eased) */
+  const coIn=best===8||u<2.775+best,sl=(window.__archRM??=matchMedia('(prefers-reduced-motion: reduce)').matches)?0:(1-ba)*(coIn?1:-.5)*(wide?48:32);co.style.transform=`translate3d(${sl.toFixed(1)}px,0,0)`;
  if(best>=0&&!wide){ /* phones: no leader line, the description shows as a sheet */ }
  /* wide screens: the explainer is pinned to the right of the stack, with a fine grey leader from the layer's right-hand corner */
  if(best>=0&&wide&&ba>.02){
@@ -151,7 +153,7 @@ function frame(u){
   co.style.left=left+'px';
   const h=coH,top=clamp(A[1]-14,90,vh-h-40);co.style.top=top+'px';
   const ty=top+11; /* level with the label line */
-  lp.setAttribute('d',`M${(A[0]+4).toFixed(1)},${A[1].toFixed(1)} L${(A[0]+22).toFixed(1)},${ty.toFixed(1)} H${(left-12).toFixed(1)}`);
+  lp.setAttribute('d',`M${(A[0]+4).toFixed(1)},${A[1].toFixed(1)} L${(A[0]+22).toFixed(1)},${ty.toFixed(1)} H${(left-12+sl).toFixed(1)}`); /* the leader line follows the sliding box */
   lc.setAttribute('cx',A[0].toFixed(1));lc.setAttribute('cy',A[1].toFixed(1));lp.style.opacity=lc.style.opacity=ba.toFixed(3);
  }else lp.style.opacity=lc.style.opacity=0;
   /* the section title stays with the pinned panel through the whole sequence; the closing line takes its place at the end */q('.hint').style.opacity=1-ease(seg(u,.05,.4));
@@ -203,6 +205,12 @@ root.querySelectorAll('.vt button').forEach(b=>b.addEventListener('click',()=>{c
    full warmth as the panel pins, and stays warm below it. Drives --warm on <html>, which the site's page and nav colours read */
 {const de=document.documentElement;let wv='';const warm=()=>{const t=root.getBoundingClientRect().top+scrollY,k=Math.min(1,Math.max(0,scrollY/Math.max(1,t))),v=(k*k*(3-2*k)).toFixed(2);if(v!==wv){wv=v;de.style.setProperty('--warm',v)}};
  addEventListener('scroll',warm,{passive:true});addEventListener('resize',warm);warm();}
+/* dusk: as the sealed stack scrolls off, the warm panel darkens a little and its oranges hand over to the Assistant hues of the
+   glass lights. Two CSS layers (.dusk, .dusk2; styled in the Webflow page head) are driven by --dusk, 0 until the stack is sealed,
+   rising to 1 as the panel leaves the screen. The layers are added here if the embed doesn't have them */
+{const st=root.querySelector('.stage'),gl=st&&st.querySelector('.glow');if(st&&!st.querySelector('.dusk')){const mk=c=>{const e=document.createElement('div');e.className=c;e.setAttribute('aria-hidden','true');return e};const a=mk('dusk'),b=mk('dusk2');if(gl)gl.after(a,b);else st.prepend(a,b)}
+ let dv='';const dusk=()=>{if(!st)return;const maxS=root.offsetHeight-innerHeight,y=-root.getBoundingClientRect().top-maxS,k=Math.min(1,Math.max(0,(y+innerHeight*.15)/(innerHeight*.75))),v=(k*k*(3-2*k)).toFixed(3);if(v!==dv){dv=v;st.style.setProperty('--dusk',v)}};
+ addEventListener('scroll',dusk,{passive:true});addEventListener('resize',dusk);dusk();}
 window.__arch={go:u=>{cancelAnimationFrame(raf);raf=0;cu=tg=u;frame(u)},redraw:()=>frame(cu),persp:on=>{if(!GLS)return false;GLS.setPersp(on);frame(cu);return true},get state(){return{u:cu,tg,y:scrollY}},ground:g=>{root.classList.toggle('warm',g==='warm');root.classList.toggle('mesh',g==='mesh');measure();if(g==='mesh')drawGrain();if(GLS)GLS.setGround(g);frame(cu)},full:on=>{if(GLS){GLS.setFull(on);frame(cu)}},shell:m=>{if(GLS){GLS.setShell(m);frame(cu)}},yaw:d=>{YAW=d;frame(cu)}};
 measure();read();cu=tg;frame(cu);
 }

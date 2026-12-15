@@ -37,10 +37,12 @@ Add `?glassdebug` to any page URL (or run `localStorage.glassdebug = '1'` in the
 The Platform page's architecture sequence: the platform as a stack of Lunar glass layers that comes apart and returns layer by layer, then is sealed in a security shell. One file with the prebuilt three.js bundle (`vendor/three-lunar-r187.js`), the glass stack (`src/platform/arch-glass.js`) and the scroll sequence (`src/platform/arch.js`). The section's markup and styles are a code embed on the Webflow Platform page; the section stays hidden until this script runs. Source of truth for the design: the "Lunar website, Platform page" artifact.
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.3.3/dist/lunar-platform.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.3.5/dist/lunar-platform.js" defer></script>
 ```
 
 ## Changes
+
+- **0.3.5**: the Platform layer explainers slide in from the right with an eased fade, and drift slightly left as they leave; on wide screens the leader line follows the box. Reduced motion keeps the plain fade. As the sealed stack scrolls off, the panel takes a dusk shift: it darkens a little and its oranges hand over to the Assistant hues (`--dusk` on `.stage`, driving two layers the script adds, `.dusk` and `.dusk2`). The phone layout fix (stage at `100svh`, sheet inset inside the panel) is CSS in the Webflow embed.
 
 - **0.3.3**: the stack's scroll-in turn runs the same way as the turn at the end, so the twist is one direction throughout; brighter, clearer glass on the warm mesh panel (from the Platform artifact).
 

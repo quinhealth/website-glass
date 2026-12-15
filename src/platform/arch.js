@@ -85,7 +85,7 @@ const addScript=src=>new Promise((ok,no)=>{const sc=document.createElement('scri
 let glP=null;const useCSS=()=>{root.classList.add('css');frame(cu)};
 const startGL=()=>glP||(glP=Promise.resolve() /* Webflow build: three.js and the glass are bundled in this file */.then(()=>new Promise(res=>idle(()=>{initGL();res()}))).catch(e=>{console.warn('glass unavailable',e);useCSS()}));
 function initGL(){if(GLS||!window.LunarArchGlass)return;
- try{GLS=LunarArchGlass({stage,W,D,H,M,N,L,GLY,APPS,nodes,links,glowAt:()=>{const vw=stage.clientWidth,vh=stage.clientHeight,wide=vw>=1020;return{x:vw*.5,y:wide?vh*.46:vh*.5}},panel:()=>{const cs=getComputedStyle(stage),v=k=>parseFloat(cs.getPropertyValue(k))||0,pt=v('--pt'),px=v('--px'),pb=v('--pb');return{x:px,y:pt,w:stage.clientWidth-2*px,h:stage.clientHeight-pt-pb}}});}catch(e){GLS=null;console.warn(e)}
+ try{GLS=LunarArchGlass({stage,W,D,H,M,N,L,GLY,APPS,nodes,links,glowAt:()=>{const vw=stage.clientWidth,vh=stage.clientHeight,wide=vw>=1020;return{x:vw*.5,y:wide?vh*.46:vh*.5}},panel:()=>{const cs=getComputedStyle(stage),v=k=>parseFloat(cs.getPropertyValue(k))||0,pt=v('--pt'),px=v('--px'),pb=v('--pb'),pr=cs.getPropertyValue('--pr').trim();return{x:px,y:pt,w:stage.clientWidth-2*px,h:stage.clientHeight-pt-pb,r:pr===''?16:parseFloat(pr)||0}}});}catch(e){GLS=null;console.warn(e)}
  if(!GLS){useCSS();return}
  GLS.setPersp(true);PRE=preOf(root.getBoundingClientRect().top);if(root.classList.contains('mesh')){GLS.setGround('mesh');measure();drawGrain()} /* draw the grain here too: a fresh load (e.g. the Intro demo) gets no resize event to draw it */
  /* load-in: if the stack is at rest when the glass arrives, the plates float down into place one by one from the bottom up,

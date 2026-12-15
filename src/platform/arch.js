@@ -6,7 +6,10 @@
 const root=document.getElementById('architecture');if(!root)return;
 /* the glass reads the page theme from <html data-theme>: Webflow doesn't set one, so take it from the page wrapper */
 if(!document.documentElement.dataset.theme)document.documentElement.dataset.theme=document.querySelector('#lunar-page.is-dark')?'dark':'light';
-root.classList.add('ready'); /* the embed keeps the section hidden until this script runs, so a missing script never leaves an empty stage */
+root.classList.add('ready');
+/* phones (0.3.6): the progress strip and the cover that keeps the panel's bottom edge on the visible screen as Safari's bars come
+   and go. Styled in the Webflow page head; added here if the embed doesn't have them */
+{const st=root.querySelector('.stage');if(st&&!st.querySelector('.prog')){const w=document.createElement('div');w.innerHTML='<div class="prog" aria-hidden="true"><span class="pl"></span><span class="pd">'+'<i></i>'.repeat(9)+'</span></div><div class="vcov" aria-hidden="true"></div>';st.append(...w.children)}} /* the embed keeps the section hidden until this script runs, so a missing script never leaves an empty stage */
 {
 const root=document.getElementById('architecture');
 const L=[
@@ -158,6 +161,9 @@ function frame(u){
  }else lp.style.opacity=lc.style.opacity=0;
   /* the section title stays with the pinned panel through the whole sequence; the closing line takes its place at the end */q('.hint').style.opacity=1-ease(seg(u,.05,.4));
  const cur=u<1.8?-1:u<10?clamp(Math.floor(u-2),0,N-1):u<11.3?-1:8;
+ /* phones: the progress strip takes over from the scroll cue, and stays until the panel leaves */
+ {const pg=q('.prog');if(pg&&!wide){pg.style.opacity=ease(seg(u,.3,.8)).toFixed(3);const c=best>=0&&ba>.15?best:cur /* follow the explainer on screen, so the strip and the box always agree */,k=c>=0?c:u<1.8?-1:u<11.3?N:8,txt=c===8?'Outer shell':c>=0?`Layer ${c+1} of ${N}`:u<1.8?`${N} layers`:'The full stack';
+  if(pg.dataset.k!==String(k)){pg.dataset.k=k;pg.querySelector('.pl').textContent=txt;pg.querySelectorAll('.pd i').forEach((d,i)=>{d.classList.toggle('on',i===c);d.classList.toggle('done',c!==i&&(k>i||(k===N&&i<N)))})}}}
  lis.forEach(li=>{const i=+li.dataset.i;li.classList.toggle('on',i===cur);li.classList.toggle('done',i!==cur&&(u<1.2||u>=12||(i<8&&(u>=10||i<cur))))});
  q('.ct').textContent=cur===8?'Outer shell':cur>=0?`Layer ${cur+1} of ${N}`:'';
 }

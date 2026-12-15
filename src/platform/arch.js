@@ -102,8 +102,8 @@ const fill=i=>{const l=i===8?SEC:L[i],k=i===8?'Outer shell':`Layer ${i+1} of ${N
  co.innerHTML=`<p class="label">${k}</p><h3>${l.n}</h3><p>${l.d}</p>`;}; /* the explainer for the layer in focus, pinned on the right (as in the original diagram) */
 
 /* sizes are read once per resize, never mid-frame: reading layout after the style writes below forced a full layout on every frame */
-let VW=stage.clientWidth,VH=stage.clientHeight,LC=0;let PH=0,PC=0; /* PC: the panel's vertical centre, as a fraction of the screen */const measure=()=>{VW=stage.clientWidth;VH=stage.clientHeight;LC=(parseFloat(getComputedStyle(root).getPropertyValue('--gut'))||52)+360;
- const cs=getComputedStyle(stage),v=k=>parseFloat(cs.getPropertyValue(k))||0;PH=root.classList.contains('mesh')?VH-v('--pt')-v('--pb'):0;PC=PH?(v('--pt')+VH-v('--pb'))/2/VH:0} /* PH: the warm-mesh panel's inner height */;
+let VW=stage.clientWidth,VH=stage.clientHeight,LC=0;let PH=0,PC=0,PT=0,VIS=0,CSB=0,CSH=0,coS=-2; /* PC: the panel's vertical centre, as a fraction of the screen */const measure=()=>{VW=stage.clientWidth;VH=stage.clientHeight;LC=(parseFloat(getComputedStyle(root).getPropertyValue('--gut'))||52)+360;
+ const cs=getComputedStyle(stage),v=k=>parseFloat(cs.getPropertyValue(k))||0;PH=root.classList.contains('mesh')?VH-v('--pt')-v('--pb'):0;PT=v('--pt');VIS=innerHeight;coS=-2;PC=PH?(v('--pt')+VH-v('--pb'))/2/VH:0} /* PH: the warm-mesh panel's inner height */;
 function frame(u){
  const vw=VW,vh=VH,wide=vw>=1020,css=root.classList.contains('flat')||(!GLS&&root.classList.contains('css')); /* the CSS stack is only updated when it is the one showing */
  const e=(.3*ease(seg(u,.12,1))+.7*ease(seg(u,1,1.6)))*(1-ease(seg(u,10,10.7))) /* the plates start to part as soon as the panel pins, so there is no still stretch before the split */,gap=G*e,zs=[],drops=[];
@@ -126,8 +126,13 @@ function frame(u){
  TILT=GLS&&GLS.persp&&!root.classList.contains('flat')?lerp(64,50,ease(clamp(u/12.6,0,1))):60;
  /* a gentle turn as you scroll: up to about 13 degrees through the middle of the sequence, back to the classic three-quarter view for the seal */
  TWIST=YAW+(RMQ?0:-PREX*ease(PRE)+32*ease(seg(u,11.85,13)*.3+POST*.7)); /* YAW: the 'tilted angle' review option turns the whole view off the symmetrical diagonal */ /* starts turning slowly the moment the case is whole, carries on as the page scrolls away */ /* no turn through the sequence; once sealed, the cube turns about its vertical axis as the page scrolls on past it */
- const s0=Math.min((wide?Math.min(vw*.46,(vw/2-LCOL()+20)*2):vw*.9)/395,(PH?PH*lerp(.84,.78,ease(seg(u,10.6,11.9))):vh*(wide?.78:.62))/439,2.1) /* in warm mesh, sized to the panel with room above and below, so the sealed case is never cropped */,sf=wide?Math.min(s0*1.14,2.1):Math.min(vw*.86/340,vh*.46/300,1.5);
- const rest=ease(seg(u,.35,1.4)),yRest=PH?PC:lerp(wide?.385:.42,wide?.46:.5,rest); /* warm mesh: centred in its panel from the start */ /* at rest it sits higher and a touch smaller, tucked up under the hero; it settles to its working size and height as the split begins */
+ /* phones: once the stack seals, the explainer sheet covers the lower part of the panel, so the sealed case is framed in the
+    space between the panel top and the sheet instead (the sheet is measured only when its content changes) */
+ let yFree=0,FH=0;const kE=ease(seg(u,10,11));
+ if(PH&&!wide){if(coS!==shown){coS=shown;CSB=parseFloat(getComputedStyle(co).bottom)||68;CSH=co.offsetHeight}FH=VIS-CSB-CSH-16-PT;if(FH>120)yFree=(PT+FH/2)/vh;else FH=0}
+ const PHs=FH?lerp(PH,FH*1.12,kE):PH;
+ const s0=Math.min((wide?Math.min(vw*.46,(vw/2-LCOL()+20)*2):vw*.9)/395,(PH?PHs*lerp(.84,.78,ease(seg(u,10.6,11.9))):vh*(wide?.78:.62))/439,2.1) /* in warm mesh, sized to the panel with room above and below, so the sealed case is never cropped */,sf=wide?Math.min(s0*1.14,2.1):Math.min(vw*.86/340,vh*.46/300,1.5);
+ const rest=ease(seg(u,.35,1.4)),yRest=PH?(yFree?lerp(PC,yFree,kE):PC):lerp(wide?.385:.42,wide?.46:.5,rest); /* warm mesh: centred in its panel from the start */ /* at rest it sits higher and a touch smaller, tucked up under the hero; it settles to its working size and height as the split begins */
  const A0=wide?[vw*.5,vh*yRest]:[vw*.5,vh*yRest],A1=wide?[vw*.5,vh*(PH?PC:.46)]:[vw*.5,vh*.38]; /* centred across, sitting a little high now the title is gone */ /* dead centre of the screen, and it never moves sideways: the text lives in the left column */
  const fz=i=>zs[i]+H/2,oz=(N*H+(N-1)*gap)/2;let z,t;
  if(u<1)t=0,z=oz;else if(u<2){t=ease(seg(u,1,2));z=lerp(oz,fz(0),t)}
@@ -162,8 +167,8 @@ function frame(u){
   /* the section title stays with the pinned panel through the whole sequence; the closing line takes its place at the end */q('.hint').style.opacity=1-ease(seg(u,.05,.4));
  const cur=u<1.8?-1:u<10?clamp(Math.floor(u-2),0,N-1):u<11.3?-1:8;
  /* phones: the progress strip takes over from the scroll cue, and stays until the panel leaves */
- {const pg=q('.prog');if(pg&&!wide){pg.style.opacity=ease(seg(u,.3,.8)).toFixed(3);const c=best>=0&&ba>.15?best:cur /* follow the explainer on screen, so the strip and the box always agree */,k=c>=0?c:u<1.8?-1:u<11.3?N:8,txt=c===8?'Outer shell':c>=0?`Layer ${c+1} of ${N}`:u<1.8?`${N} layers`:'The full stack';
-  if(pg.dataset.k!==String(k)){pg.dataset.k=k;pg.querySelector('.pl').textContent=txt;pg.querySelectorAll('.pd i').forEach((d,i)=>{d.classList.toggle('on',i===c);d.classList.toggle('done',c!==i&&(k>i||(k===N&&i<N)))})}}}
+ {const pg=q('.prog');if(pg&&!wide){pg.style.opacity=ease(seg(u,.3,.8)).toFixed(3);const c=best>=0&&ba>.15?best:cur /* follow the explainer on screen, so the strip and the box always agree */,k=c>=0?c:u<1.8?-1:u<11.3?'all':8,txt=c===8?'Outer shell':c>=0?`Layer ${c+1} of ${N}`:u<1.8?`${N} layers`:'The full stack';
+  if(pg.dataset.k!==String(k)){pg.dataset.k=k;pg.querySelector('.pl').textContent=txt;pg.querySelectorAll('.pd i').forEach((d,i)=>{d.classList.toggle('on',i===c);d.classList.toggle('done',c!==i&&(k>i||(k==='all'&&i<N)))})}}}
  lis.forEach(li=>{const i=+li.dataset.i;li.classList.toggle('on',i===cur);li.classList.toggle('done',i!==cur&&(u<1.2||u>=12||(i<8&&(u>=10||i<cur))))});
  q('.ct').textContent=cur===8?'Outer shell':cur>=0?`Layer ${cur+1} of ${N}`:'';
 }

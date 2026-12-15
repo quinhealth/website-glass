@@ -37,10 +37,12 @@ Add `?glassdebug` to any page URL (or run `localStorage.glassdebug = '1'` in the
 The Platform page's architecture sequence: the platform as a stack of Lunar glass layers that comes apart and returns layer by layer, then is sealed in a security shell. One file with the prebuilt three.js bundle (`vendor/three-lunar-r187.js`), the glass stack (`src/platform/arch-glass.js`) and the scroll sequence (`src/platform/arch.js`). The section's markup and styles are a code embed on the Webflow Platform page; the section stays hidden until this script runs. Source of truth for the design: the "Lunar website, Platform page" artifact.
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.3.7/dist/lunar-platform.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.3.8/dist/lunar-platform.js" defer></script>
 ```
 
 ## Changes
+
+- **0.3.8**: on phones the sealed stack and its final turn sit in the space between the panel top and the explainer sheet, rather than the centre of the whole panel, sized to fit there. The progress strip's "The full stack" and "Outer shell" states no longer clash.
 
 - **0.3.7**: phones run the Platform panel edge to edge, with square corners, so it never fights the curve of the phone's screen. The WebGL ground reads its corner radius from `--pr` on the stage (default 16px); the Webflow page head sets `--pr:0` and zero margins below 768px.
 

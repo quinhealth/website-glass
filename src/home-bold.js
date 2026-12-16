@@ -77,6 +77,9 @@ if (nw) { const N = 5, GAP = 148, TH = 16, R = 36, zs = [...Array(N)].map((_, i)
 }
 
 
+/* v0.4.3: phones never show the blueprint (it is only drawn at 761px and up), so they get no canvas and no per-frame hooks into the glass:
+   with the WebGL feature glass running, a full-screen canvas redrawn every frame was enough to make iOS Safari kill the tab */
+if (matchMedia('(min-width:761px)').matches && !matchMedia('(pointer: coarse) and (max-width:1024px)').matches)
 { const cv = mkCanvas(); if (!cv) return; const cx = cv.getContext('2d'), mq = matchMedia('(min-width:761px)');
   let loops = null, mats = null, host = null, raf = 0, baseP = null; cx.save();
   const TOP = 0, MID = -8, BEV = 11; let outer = [];

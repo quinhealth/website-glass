@@ -45,11 +45,13 @@ The Platform page's architecture sequence: the platform as a stack of Lunar glas
 The bold homepage (Webflow page `/home-bold`): the "new foundation" drawings (Today and Lunar), the beliefs list lined up with them, the white statement panel with the glass blueprint seen through it, and the blueprint-to-glass handover into the feature panel. One small script (`src/home-bold.js`), with its styles inlined. The blueprint traces the feature panel glass through hooks in `src/fglass.js` (`window.__fgx`), so the page also needs LunarGlass v0.4.0 or later; everything else works on its own.
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.4.2/dist/lunar-home-bold.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.4.3/dist/lunar-home-bold.js" defer></script>
 <script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.4.0/dist/lunar-glass.js" defer></script>
 ```
 
 ## Changes
+
+- **0.4.3**: phones (below 761px, and touch screens up to 1024px) skip the bold homepage's blueprint: no full-screen canvas and no per-frame hooks into the feature glass. The blueprint was never shown there, and with the WebGL glass running it pushed iOS Safari over its memory limit ("A problem repeatedly occurred"). The rest of the bold homepage is unchanged.
 
 - **0.4.2**: the bold homepage's `pre` hook shifts the feature glass camera by adjusting the projection matrix directly (`elements[9]`) instead of calling `setViewOffset`, which misaligned the glass's transmission (refraction) buffer and showed as a dark square. `lunar-glass.js` is unchanged apart from its version string; 0.4.0 still works with it.
 

@@ -81,7 +81,7 @@ if (nw) { const N = 5, GAP = 148, TH = 16, R = 36, zs = [...Array(N)].map((_, i)
   let loops = null, mats = null, host = null, raf = 0, baseP = null; cx.save();
   const TOP = 0, MID = -8, BEV = 11; let outer = [];
   /* push a closed contour outward by d (the extrusion's bevel), along each vertex's averaged normal */
-  const grow = (lp, d) => { let A = 0; lp.forEach((p, i) => { const q = lp[(i + 1) % lp.length]; A += p[0] * q[1] - q[0] * p[1]; }); const sg = A > 0 ? -1 : 1;
+  const grow = (lp, d) => { let A = 0; lp.forEach((p, i) => { const q = lp[(i + 1) % lp.length]; A += p[0] * q[1] - q[0] * p[1]; }); const sg = A > 0 ? 1 : -1;
     return lp.map((p, i) => { const a = lp[(i - 1 + lp.length) % lp.length], b = lp[(i + 1) % lp.length]; let nx = b[1] - a[1], nz = -(b[0] - a[0]); const L = Math.hypot(nx, nz) || 1;
       return [p[0] + sg * d * nx / L, p[1] + sg * d * nz / L]; }); };
   const mul = (m, x, y, z, w) => [m[0]*x + m[4]*y + m[8]*z + m[12]*w, m[1]*x + m[5]*y + m[9]*z + m[13]*w, m[2]*x + m[6]*y + m[10]*z + m[14]*w, m[3]*x + m[7]*y + m[11]*z + m[15]*w];
@@ -105,10 +105,22 @@ if (nw) { const N = 5, GAP = 148, TH = 16, R = 36, zs = [...Array(N)].map((_, i)
     /* bottom layer first, see-through; the top two are filled with the panel colour so they hide what's beneath them */
     const ws = getComputedStyle(win), ink = ws.color, paper = ws.backgroundColor;
     const path = (Mi, lp, y) => { cx.beginPath(); lp.forEach(([gx, gz], k) => { const q = proj(Mi, gx, y, gz); k ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]); }); cx.closePath(); };
+    /* each layer as a plate with depth, like the "new foundation" drawings: the glass's own outer edge at its top and bottom, a shaded band
+       between them with the two silhouette edges, and a solid face on top. The bottom layer stays see-through: outlines only */
+    const TOPY = -2, BOTY = -14;
     M.map((Mi, i) => [Mi, i]).reverse().forEach(([Mi, i]) => {
-      if (i < 2) { cx.globalAlpha = 1; cx.fillStyle = paper; outer.forEach(lp => { path(Mi, lp, MID); cx.fill(); }); loops.forEach(lp => { path(Mi, lp, TOP); cx.fill(); }); }
-      [[outer, MID, [], .9], [loops, TOP, [], .32]].forEach(([set, y, dash, a]) => { cx.setLineDash(dash); cx.lineWidth = 1; cx.globalAlpha = a; cx.strokeStyle = ink;
-        set.forEach(lp => { path(Mi, lp, y); cx.stroke(); }); });
+      const solid = i < 2; cx.setLineDash([]); cx.lineWidth = 1; cx.strokeStyle = ink;
+      outer.forEach(lp => {
+        const top = lp.map(([gx, gz]) => proj(Mi, gx, TOPY, gz)), bot = lp.map(([gx, gz]) => proj(Mi, gx, BOTY, gz));
+        const poly = pts => { cx.beginPath(); pts.forEach((q, k) => k ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1])); cx.closePath(); };
+        if (!solid) { cx.globalAlpha = .75; cx.setLineDash([4, 5]); poly(top); cx.stroke(); cx.setLineDash([]); return; } /* bottom layer: flat and dashed, a footprint */
+        let lo = 0, hi = 0; top.forEach((q, k) => { if (q[0] < top[lo][0]) lo = k; if (q[0] > top[hi][0]) hi = k; });
+        if (solid) { cx.globalAlpha = 1; cx.fillStyle = paper; poly(bot); cx.fill(); } /* the band: panel colour, no shading */
+        cx.globalAlpha = .9; poly(bot); cx.stroke();
+        [lo, hi].forEach(k => { cx.beginPath(); cx.moveTo(top[k][0], top[k][1]); cx.lineTo(bot[k][0], bot[k][1]); cx.stroke(); });
+        if (solid) { cx.globalAlpha = 1; cx.fillStyle = paper; poly(top); cx.fill(); }
+        cx.globalAlpha = .9; poly(top); cx.stroke();
+      });
     });
     cx.setLineDash([]); cx.globalAlpha = 1; cx.setTransform(1, 0, 0, 1, 0, 0); };
   const go = () => { if (!raf) raf = requestAnimationFrame(draw); };

@@ -132,7 +132,7 @@ if (nw) { const N = 5, GAP = 148, TH = 16, R = 36, zs = [...Array(N)].map((_, i)
     pre: (cam, el) => { const w = el.clientWidth, h = el.clientHeight, r = el.getBoundingClientRect(), dy = r.top - (innerHeight - r.height) / 2;
       const bg = cam.children.find(c => c.isMesh);
       cam.clearViewOffset(); baseP = cam.projectionMatrix.elements.slice();
-      if (mq.matches && dy > 0 && w && h) { cam.setViewOffset(w, h, 0, dy, w, h); if (bg) bg.position.y = -(dy / h) * bg.scale.y; }
+      if (mq.matches && dy > 0 && w && h) { const e = cam.projectionMatrix.elements; e[9] -= 2 * dy / h; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); if (bg) bg.position.y = -(dy / h) * bg.scale.y; } /* same shift as setViewOffset, done on the matrix directly: setViewOffset misaligns the glass's transmission (refraction) buffer, which showed as a dark square */
       else if (bg) bg.position.y = 0; },
     frame: (cam, grp, meshes, el) => { host = el; if (!loops && window.__fgxState && window.__fgxState.loops) { loops = window.__fgxState.loops; outer = loops.map(lp => grow(lp, BEV)); } const w = el.clientWidth, h = el.clientHeight;
       mats = { P: baseP || cam.projectionMatrix.elements.slice(), V: cam.matrixWorldInverse.elements.slice(), M: meshes.map(m => m.matrixWorld.elements.slice()), w, h }; go(); } };

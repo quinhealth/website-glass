@@ -40,7 +40,18 @@ The Platform page's architecture sequence: the platform as a stack of Lunar glas
 <script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.3.9/dist/lunar-platform.js" defer></script>
 ```
 
+## Bold homepage (dist/lunar-home-bold.js)
+
+The bold homepage (Webflow page `/home-bold`): the "new foundation" drawings (Today and Lunar), the beliefs list lined up with them, the white statement panel with the glass blueprint seen through it, and the blueprint-to-glass handover into the feature panel. One small script (`src/home-bold.js`), with its styles inlined. The blueprint traces the feature panel glass through hooks in `src/fglass.js` (`window.__fgx`), so the page also needs LunarGlass v0.4.0 or later; everything else works on its own.
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.4.0/dist/lunar-home-bold.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/quinhealth/website-glass@v0.4.0/dist/lunar-glass.js" defer></script>
+```
+
 ## Changes
+
+- **0.4.0**: adds `dist/lunar-home-bold.js` for the bold homepage. The feature panel glass (`src/fglass.js`) gains three hooks for it: the glass outline is published as `window.__fgxState.loops` and passed to `window.__fgx.loops`, and `window.__fgx.pre` / `window.__fgx.frame` run before and after each render. Pages without `window.__fgx` behave exactly as before.
 
 - **0.3.9**: on the warm mesh ground, the final "Applications" layer no longer washes out its app icons with an environment reflection: its top plate's reflection and clearcoat ease down as it comes into focus and as the shell seals, and from layer 8 on the scene's reflection dims a little. Earlier layers are unchanged.
 
@@ -95,7 +106,9 @@ src/hero/apps.js      app icon glyphs for the stack
 src/stack3d.js        3D liquid glass stack (scroll handover)
 src/debug.js          debug mode (?glassdebug)
 src/fglass.js         feature panel glass
+src/home-bold.js      bold homepage drawings and the glass blueprint
 dist/lunar-glass.js   the built file Webflow loads
+dist/lunar-home-bold.js  the bold homepage script
 demo/index.html       local test page
 ```
 

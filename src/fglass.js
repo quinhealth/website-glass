@@ -98,7 +98,8 @@ function boot(host) {
   /* wide, fully rounded lens edge (the "Lens Edges" look): the rim bends whatever is behind it */
   const TH = 16, EDGE = 11, BT = 7;
   const build = (boxes, k) => {
-    const shapes = outline(boxes, k).map(l => new THREE.Shape(l.map(([x, z]) => new THREE.Vector2(x, -z))));
+    const lp = outline(boxes, k); window.__fgxState = { loops: lp }; window.__fgx?.loops?.(lp); /* hooks for the bold homepage's blueprint (home-bold.js); no-ops without window.__fgx */
+    const shapes = lp.map(l => new THREE.Shape(l.map(([x, z]) => new THREE.Vector2(x, -z))));
     const geo = new THREE.ExtrudeGeometry(shapes, { depth: TH - 2 * BT, bevelEnabled: true, bevelThickness: BT, bevelSize: EDGE, bevelSegments: 8, curveSegments: 1 });
     geo.rotateX(-Math.PI / 2); geo.translate(0, -(TH - 2 * BT) - BT, 0);
     layers.forEach(m => { if (m.geometry !== geo) { const old = m.geometry; m.geometry = geo; if (old && !layers.some(o => o.geometry === old)) old.dispose(); } });
@@ -132,7 +133,7 @@ function boot(host) {
   new ResizeObserver(resize).observe(panel); resize();
 
   let t = 0, last = performance.now(), on = false;
-  const frame = () => { renderer.render(scene, cam); };
+  const frame = () => { window.__fgx?.pre?.(cam, host); renderer.render(scene, cam); window.__fgx?.frame?.(cam, stack, layers, host); };
   apply(0); place(0); frame();
   if (reduce) return;
   new IntersectionObserver(es => { on = es[0].isIntersecting; last = performance.now(); }).observe(host);

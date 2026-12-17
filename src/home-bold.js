@@ -76,6 +76,171 @@ if (nw) { const N = 5, GAP = 148, TH = 16, R = 36, zs = [...Array(N)].map((_, i)
     addEventListener('scroll', go, { passive: true }); addEventListener('resize', go); mq.addEventListener('change', go); go(); } }
 }
 
+/* v0.4.4: homepage v5 additions. Each part only runs if its element is on the page.
+   1 the "How it works" step drawings; 2 the Connect button that slides into the nav once the hero's has scrolled away;
+   3 the closing section (#endrev): the feature panel's glass traced as a turning line blueprint behind the closing headline;
+   4 the Lunar glow rising from the bottom of the screen toward the end of the page */
+var lhbCss = document.createElement('style'); lhbCss.textContent = [
+  /* 1 */ '.process .fd-ill{aspect-ratio:4/3;background:var(--surface);border-radius:var(--r);overflow:hidden}.process .fd-ill svg{height:100%}.fd-ill .tf{fill:#e6e4e0;stroke:none}',
+  'html[data-theme=dark] .fd-ill .tf{fill:#2a2c33}',
+  /* 2 */ '.lhb-navcta{display:flex;max-width:0;margin-left:0;overflow:hidden;transition:max-width .7s cubic-bezier(.2,.8,.2,1),margin-left .7s cubic-bezier(.2,.8,.2,1)}',
+  '.lhb-navcta>a{white-space:nowrap;flex:none;transform:translateX(calc(100% + 60px));transition:transform .7s cubic-bezier(.2,.8,.2,1)}',
+  '.nav.lhb-cta-in .lhb-navcta{max-width:240px;margin-left:clamp(18px,2.4vw,36px)}.nav.lhb-cta-in .lhb-navcta>a{transform:none}',
+  '.nav.lhb-has-cta .nav-links{margin-left:auto}@media (max-width:767px){.lhb-navcta{display:none}}',
+  /* 3 */ '.endrev{position:relative;height:80vh;height:80svh}.endrev-stage{position:relative;height:100%;display:grid;place-items:center;text-align:center}',
+  '.endblue{position:absolute;left:0;right:0;top:-15vh;width:100%;height:calc(100% + 50vh);pointer-events:none}',
+  '.endrev-txt{position:relative;z-index:1;padding:0 20px}.endrev-txt h2{font-size:clamp(34px,4.4vw,64px);line-height:1.08;letter-spacing:-.02em;font-weight:400;max-width:17ch;margin:0 auto 34px;text-wrap:balance}',
+  '.endrev-txt::before{content:"";position:absolute;inset:-18% -10%;z-index:-1;background:radial-gradient(closest-side,var(--lhb-paper,#fafafa) 55%,transparent)}',
+  '.endrev-txt a{height:48px;padding:0 22px;font-size:15px;display:inline-flex;align-items:center}.lhb-feat-sec{position:relative;z-index:2}',
+  /* 4 */ '.lhb-glow{position:fixed;left:0;right:0;bottom:0;height:80vh;z-index:5;pointer-events:none;opacity:var(--lhb-g,0);mix-blend-mode:multiply;background:' +
+    'radial-gradient(42% 70% at 0% 100%,#d9cbff 0%,color-mix(in srgb,#d9cbff 50%,transparent) 40%,transparent 75%),radial-gradient(48% 78% at 100% 100%,#b4eef5 0%,color-mix(in srgb,#b4eef5 55%,transparent) 42%,transparent 78%),' +
+    'radial-gradient(38% 60% at 58% 100%,#ffe2c6 0%,color-mix(in srgb,#ffe2c6 50%,transparent) 45%,transparent 80%),radial-gradient(30% 45% at 28% 100%,color-mix(in srgb,#fcd3e6 80%,transparent) 0%,transparent 75%),' +
+    'linear-gradient(0deg,color-mix(in srgb,#d4efec 70%,transparent) 0%,transparent 62%)}',
+  'html[data-theme=dark] .lhb-glow{mix-blend-mode:screen;background:radial-gradient(42% 70% at 0% 100%,#3a3160 0%,color-mix(in srgb,#3a3160 50%,transparent) 40%,transparent 75%),' +
+    'radial-gradient(48% 78% at 100% 100%,#1d4a54 0%,color-mix(in srgb,#1d4a54 55%,transparent) 42%,transparent 78%),radial-gradient(38% 60% at 58% 100%,#4a3626 0%,color-mix(in srgb,#4a3626 50%,transparent) 45%,transparent 80%),' +
+    'radial-gradient(30% 45% at 28% 100%,color-mix(in srgb,#4a2a3d 80%,transparent) 0%,transparent 75%),linear-gradient(0deg,color-mix(in srgb,#1e3a3a 70%,transparent) 0%,transparent 62%)}',
+  '@media (prefers-reduced-motion:reduce){.lhb-navcta,.lhb-navcta>a{transition:none}}'].join('\n');
+document.head.appendChild(lhbCss);
+var lhbStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* the page colour, resolved (the tokens can be light-dark() values) */
+var lhbPaper = function () { var n = document.getElementById('lunar-page') || document.body;
+  for (; n; n = n.parentElement) { var c = getComputedStyle(n).backgroundColor; if (c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c)) return c; } return '#fafafa'; };
+
+/* 1 "How it works" step drawings, in the foundation drawings' line language. 01 Understand: a lens over the hospital plate, one area picked
+   out. 02 Define success: three outcomes rising as blocks, the tallest through a dashed target level. 03 Build and validate: a built layer on
+   the base, the next lowering into place in dashes. 04 Deploy and scale: the finished stack repeated, the next copy still dashed */
+{
+const f = n => n.toFixed(1), ISO = 'matrix(.866 .5 -.866 .5 0 0)', P = (x, y, z) => [.866 * (x - y), .5 * (x + y) - z], k = Math.SQRT1_2;
+const plate = ({ x = 0, y = 0, w, d, r = 26, z, th = 0, top = 's', side = 't', edge = 'v' }) => {
+  const rect = c => `<g transform="${ISO}"><rect class="${c}" x="${x}" y="${y}" width="${w}" height="${d}" rx="${r}"/></g>`; let band = '';
+  if (th) { const L = P(x + r - r * k, y + d - r + r * k, 0), R = P(x + w - r + r * k, y + r - r * k, 0);
+    let fill = ''; if (th > 24) for (let t = th - 4; t > 0; t -= 4) fill += `<g transform="translate(0 ${t})">${rect('tf')}</g>`;
+    band = `<g transform="translate(0 ${th})">${rect(side)}</g>${fill}<path class="${edge}" d="M${f(L[0])} ${f(L[1])}v${th}M${f(R[0])} ${f(R[1])}v${th}"/>`; }
+  return `<g transform="translate(0 ${-z})">${band}${rect(top)}</g>`; };
+const ring = (cx, cy, r, z, c = 'wt') => `<g transform="translate(0 ${-z})"><g transform="${ISO}"><circle class="${c}" cx="${cx}" cy="${cy}" r="${r}"/></g></g>`;
+const drop = (x, y, z0, z1) => { const a = P(x, y, z0), b = P(x, y, z1); return `<path class="fp" d="M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}"/>`; };
+const S = 600, T = 16, base = () => plate({ w: S, d: S, r: 30, z: T, th: T });
+const art = [
+  () => { let o = base(); const c = 160, g = 35, x0 = 35;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (!(i === 2 && j === 1)) o += plate({ x: x0 + i * (c + g), y: x0 + j * (c + g), w: c, d: c, r: 18, z: T, top: 'g' });
+    const tx = x0 + 2 * (c + g), ty = x0 + (c + g);
+    o += plate({ x: tx, y: ty, w: c, d: c, r: 18, z: T + 28, th: 28 });
+    o += drop(tx + c / 2, ty + c / 2, T + 28, 300) + ring(tx + c / 2, ty + c / 2, 150, 300) + ring(tx + c / 2, ty + c / 2, 122, 300, 'wb');
+    return o; },
+  () => { let o = base(); const b = 150, hs = [90, 170, 280], pos = [[40, 410], [225, 225], [410, 40]];
+    o += plate({ x: 20, y: 20, w: 560, d: 560, r: 30, z: 220, top: 'fp' });
+    pos.map((p, i) => [p, i]).sort((a, c) => (a[0][0] + a[0][1]) - (c[0][0] + c[0][1])).forEach(([[x, y], i]) => o += plate({ x, y, w: b, d: b, r: 16, z: T + hs[i], th: hs[i] }));
+    return o; },
+  () => { let o = base(); o += plate({ x: 40, y: 40, w: 520, d: 520, r: 28, z: 170, th: T });
+    const g = { x: 80, y: 80, w: 440, d: 440 }, R = 26;
+    [[g.x + R - R * k, g.y + g.d - R + R * k], [g.x + g.w - R + R * k, g.y + R - R * k], [g.x + g.w - R + R * k, g.y + g.d - R + R * k]].forEach(([x, y]) => o += drop(x, y, 170, 340));
+    o += plate({ ...g, r: R, z: 340, top: 'g' }); return o; },
+  () => { const w = 230, gap = 150, stack = (x, y, dashed) => [0, 1, 2].map(i => plate({ x, y, w, d: w, r: 22, z: T + i * 70, th: dashed ? 0 : 12, top: dashed ? 'g' : 's' })).join('');
+    let o = plate({ x: -30, y: -30, w: 3 * w + 2 * gap + 60, d: w + 60, r: 34, z: 0, top: 'fp' });
+    [0, 1, 2].forEach(i => o += stack(i * (w + gap), 0, i === 2)); return o; } ];
+const fit = svg => { let b; try { b = svg.getBBox(); } catch (e) { return; } if (!b.width) return; const pad = .1, W = b.width * (1 + 2 * pad), H = b.height * (1 + 2 * pad), A = 4 / 3;
+  const vw = Math.max(W, H * A), vh = vw / A, cx = b.x + b.width / 2, cy = b.y + b.height / 2; svg.setAttribute('viewBox', `${f(cx - vw / 2)} ${f(cy - vh / 2)} ${f(vw)} ${f(vh)}`); };
+document.querySelectorAll('.process .fd-ill').forEach((ph, i) => { if (!art[i]) return; ph.removeAttribute('id'); /* Webflow copied the foundation drawings' ids onto these */
+  ph.innerHTML = `<svg viewBox="-640 -480 1280 960" aria-hidden="true">${art[i]()}</svg>`; const svg = ph.firstChild;
+  fit(svg); addEventListener('load', () => fit(svg)); });
+}
+
+/* 2 once the hero's "Connect with us" scrolls under the nav, the same button slides in at the nav's right edge (desktop only) */
+{ const nav = document.querySelector('.nav'), src = document.querySelector('.hero .btn-solid');
+  if (nav && src && !nav.querySelector('.lhb-navcta') && 'IntersectionObserver' in window) {
+    const box = document.createElement('span'); box.className = 'lhb-navcta'; box.setAttribute('aria-hidden', 'true');
+    const a = src.cloneNode(true); a.removeAttribute('id'); a.classList.remove('hero-cta'); a.tabIndex = -1;
+    if (!src.getAttribute('href') || src.getAttribute('href') === '#') a.addEventListener('click', e => { e.preventDefault(); src.click(); }); /* same action as the hero's button */
+    box.appendChild(a); nav.appendChild(box); nav.classList.add('lhb-has-cta');
+    new IntersectionObserver(es => { const on = !es[0].isIntersecting && es[0].boundingClientRect.top < 0;
+      nav.classList.toggle('lhb-cta-in', on); box.setAttribute('aria-hidden', String(!on)); a.tabIndex = on ? 0 : -1; }, { rootMargin: '-68px 0px 0px 0px' }).observe(src); } }
+
+/* 4 the Lunar glow: 0 until the feature panel reaches the bottom of the screen, easing up to full at the very bottom of the page */
+{ const feat = document.querySelector('.feature');
+  if (feat) { const gl = document.createElement('div'); gl.className = 'lhb-glow'; gl.setAttribute('aria-hidden', 'true'); document.body.appendChild(gl);
+    let raf = 0; const tick = () => { raf = 0; const vh = innerHeight, max = document.documentElement.scrollHeight - vh,
+      y0 = Math.max(0, feat.getBoundingClientRect().top + scrollY - vh), p = Math.min(1, Math.max(0, (scrollY - y0) / Math.max(1, max - y0)));
+      gl.style.setProperty('--lhb-g', (p * p * (3 - 2 * p)).toFixed(3)); };
+    const go = () => { if (!raf) raf = requestAnimationFrame(tick); }; addEventListener('scroll', go, { passive: true }); addEventListener('resize', go); go(); } }
+
+/* 3 the closing section. The feature panel's glass (src/fglass.js) reports each layer's outline (__fgx.loops) and, after every render, its
+   camera and layer matrices (__fgx.frame). Each layer is drawn as a plate with depth: the glass's outer edge (contour pushed out by the
+   11-unit bevel) at the top and bottom of the slab, the two silhouette edges between, faces filled with the page colour; the bottom layer
+   flat and dashed. It sits settled at 75% of the screen and keeps morphing with the glass while turning slowly about its upright axis.
+   Desktop only, like the statement blueprint (v0.4.3): phones get the headline and button on the glow */
+{ const sec = document.getElementById('endrev'), stage = sec && sec.querySelector('.endrev-stage'), feat = document.querySelector('.feature');
+  if (sec) { const src = document.querySelector('.hero .btn-solid'), a = sec.querySelector('.endrev-txt a');
+    if (a && src && (!a.getAttribute('href') || a.getAttribute('href') === '#')) a.addEventListener('click', e => { e.preventDefault(); src.click(); });
+    if (feat && feat.parentElement) feat.parentElement.classList.add('lhb-feat-sec');
+    sec.style.setProperty('--lhb-paper', lhbPaper()); }
+  if (sec && stage && matchMedia('(min-width:761px)').matches && !matchMedia('(pointer: coarse) and (max-width:1024px)').matches) {
+ const cv = document.createElement('canvas'); cv.className = 'endblue'; cv.setAttribute('aria-hidden', 'true'); stage.insertBefore(cv, stage.firstChild);
+ const cx = cv.getContext('2d'), BEV = 11, TOPY = -2, BOTY = -14, still = lhbStill;
+ let outer = [], mats = null, host = null, raf = 0, paper = lhbPaper();
+ new MutationObserver(() => { paper = lhbPaper(); sec.style.setProperty('--lhb-paper', paper); go(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+ const sm = x => x * x * (3 - 2 * x), cl = x => Math.min(1, Math.max(0, x));
+ const grow = (lp, d) => { let A = 0; lp.forEach((p, i) => { const q = lp[(i + 1) % lp.length]; A += p[0] * q[1] - q[0] * p[1]; }); const sg = A > 0 ? 1 : -1;
+   return lp.map((p, i) => { const a = lp[(i - 1 + lp.length) % lp.length], b = lp[(i + 1) % lp.length]; const nx = b[1] - a[1], nz = -(b[0] - a[0]), L = Math.hypot(nx, nz) || 1;
+     return [p[0] + sg * d * nx / L, p[1] + sg * d * nz / L]; }); };
+ const mul = (m, x, y, z, w) => [m[0]*x + m[4]*y + m[8]*z + m[12]*w, m[1]*x + m[5]*y + m[9]*z + m[13]*w, m[2]*x + m[6]*y + m[10]*z + m[14]*w, m[3]*x + m[7]*y + m[11]*z + m[15]*w];
+ const TURN = 2 * Math.PI / 150; /* once round every 150s of glass time */
+ const draw = () => { raf = 0; const r0 = stage.getBoundingClientRect(), W = r0.width, H = r0.height, dpr = Math.min(2, devicePixelRatio || 1);
+   const cr = cv.getBoundingClientRect(), oy = r0.top - cr.top, ox = r0.left - cr.left, vh = innerHeight;
+   if (cr.bottom < 0 || cr.top > vh) return;
+   if (cv.width !== Math.round(cr.width * dpr) || cv.height !== Math.round(cr.height * dpr)) { cv.width = Math.round(cr.width * dpr); cv.height = Math.round(cr.height * dpr); }
+   cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
+   if (!outer.length || !mats || !host) return;
+   const { P, V, M, w, h } = mats;
+   const th = still ? 0 : (window.__fg ? window.__fg.t : 0) * TURN, ct = Math.cos(th), st = Math.sin(th);
+   const ax = M.reduce((s, m) => s + m[12], 0) / M.length, az = M.reduce((s, m) => s + m[14], 0) / M.length;
+   const toPx = c => [((c[0] / c[3]) + 1) / 2 * w, (1 - (c[1] / c[3])) / 2 * h];
+   const proj = (Mi, x, y, z, turn) => { const a = mul(Mi, x, y, z, 1);
+     if (turn) { const dx = a[0] - ax, dz = a[2] - az; a[0] = ax + dx * ct - dz * st; a[2] = az + dx * st + dz * ct; }
+     const b = mul(V, a[0], a[1], a[2], a[3]); return toPx(mul(P, b[0], b[1], b[2], b[3])); };
+   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+   M.forEach(Mi => outer.forEach(lp => lp.forEach(([gx, gz]) => [TOPY, BOTY].forEach(gy => { const [x, y] = proj(Mi, gx, gy, gz, false);
+     x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }))));
+   const shapes = M.map(Mi => outer.map(lp => ({ top: lp.map(([gx, gz]) => proj(Mi, gx, TOPY, gz, true)), bot: lp.map(([gx, gz]) => proj(Mi, gx, BOTY, gz, true)) })));
+   const s = .75 * Math.min(innerWidth / Math.max(1, x1 - x0), vh / Math.max(1, y1 - y0)), cxp = W / 2, cyp = H / 2 + H * .09;
+   const ay = M.reduce((q, m) => q + m[13], 0) / M.length + (TOPY + BOTY) / 2, vb = mul(V, ax, ay, az, 1), axX = toPx(mul(P, vb[0], vb[1], vb[2], vb[3]))[0];
+   cx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (ox + cxp - s * axX), dpr * (oy + cyp - s * (y0 + y1) / 2));
+   const ink = getComputedStyle(sec).color;
+   cx.lineJoin = 'round'; cx.lineWidth = 1 / s;
+   const poly = pts => { cx.beginPath(); pts.forEach((q, k) => k ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1])); cx.closePath(); };
+   shapes.map((ls, i) => [ls, i]).reverse().forEach(([ls, i]) => { const solid = i < 2; cx.strokeStyle = ink;
+     ls.forEach(({ top, bot }) => {
+       if (!solid) { cx.globalAlpha = .75; cx.setLineDash([4 / s, 5 / s]); poly(top); cx.stroke(); cx.setLineDash([]); return; }
+       let lo = 0, hi = 0; top.forEach((q, k) => { if (q[0] < top[lo][0]) lo = k; if (q[0] > top[hi][0]) hi = k; });
+       cx.globalAlpha = 1; cx.fillStyle = paper; poly(bot); cx.fill(); cx.globalAlpha = .9; poly(bot); cx.stroke();
+       [lo, hi].forEach(k => { cx.beginPath(); cx.moveTo(top[k][0], top[k][1]); cx.lineTo(bot[k][0], bot[k][1]); cx.stroke(); });
+       cx.globalAlpha = 1; cx.fillStyle = paper; poly(top); cx.fill(); cx.globalAlpha = .9; poly(top); cx.stroke(); }); });
+   cx.globalAlpha = 1; cx.setTransform(1, 0, 0, 1, 0, 0); };
+ const go = () => { if (!raf) raf = requestAnimationFrame(draw); };
+ /* the morph once the panel has gone: the sheet stays whole and every 9s gives a short liquid wobble toward the split and back; while the
+    panel is on screen its glass splits and merges as before; the switch eases over 1.6s */
+ const wob = t => { const u = cl((t % 9) / 3.5), b = Math.sin(Math.PI * u); return 1 - .3 * b * b; };
+ let mOn = null, mFrom = 1, mAt = 0, mLast = 1;
+ const morph = (t, def) => { const r = stage.getBoundingClientRect(), on = !(r.top < innerHeight && r.bottom > 0); if (on !== mOn) { mOn = on; mFrom = mLast; mAt = t; }
+   const k = sm(cl((t - mAt) / 1.6)), to = on ? def : wob(t); return (mLast = mFrom + (to - mFrom) * k); };
+ const prev = window.__fgx || {};
+ window.__fgx = Object.assign({}, prev, { morph,
+   loops: l => { if (prev.loops) prev.loops(l); outer = l.map(lp => grow(lp, BEV)); go(); },
+   frame: (cam, grp, meshes, el) => { if (prev.frame) prev.frame(cam, grp, meshes, el); host = el;
+     mats = { P: cam.projectionMatrix.elements.slice(), V: cam.matrixWorldInverse.elements.slice(), M: meshes.map(m => m.matrixWorld.elements.slice()), w: el.clientWidth, h: el.clientHeight }; go(); } });
+ if (window.__fgxState && window.__fgxState.loops) { outer = window.__fgxState.loops.map(lp => grow(lp, BEV)); } /* the glass may have reported before this ran */
+ /* the glass's own loop only runs while its panel is on screen; once it has gone, keep its clock going here (about 30fps) while this section shows */
+ let last = 0, run = 0;
+ const tickGlass = now => { run = 0; const g = window.__fg, r = stage.getBoundingClientRect();
+   if (still || !g || g.on || document.hidden || r.bottom < 0 || r.top > innerHeight) { last = 0; return; }
+   const dt = last ? Math.min(.1, (now - last) / 1000) : 0;
+   if (!last || dt >= 1 / 30) { last = now; if (dt) g.seek(g.t + dt); }
+   run = requestAnimationFrame(tickGlass); };
+ const wake = () => { if (!run) run = requestAnimationFrame(tickGlass); };
+ addEventListener('scroll', wake, { passive: true }); document.addEventListener('visibilitychange', wake); wake();
+ addEventListener('scroll', go, { passive: true }); addEventListener('resize', go);
+ if (window.__fg) window.__fg.seek(window.__fg.t); /* one render now, so the hooks fire */
+} }
+
 
 /* v0.4.3: phones never show the blueprint (it is only drawn at 761px and up), so they get no canvas and no per-frame hooks into the glass:
    with the WebGL feature glass running, a full-screen canvas redrawn every frame was enough to make iOS Safari kill the tab */
@@ -127,18 +292,20 @@ if (matchMedia('(min-width:761px)').matches && !matchMedia('(pointer: coarse) an
     });
     cx.setLineDash([]); cx.globalAlpha = 1; cx.setTransform(1, 0, 0, 1, 0, 0); };
   const go = () => { if (!raf) raf = requestAnimationFrame(draw); };
-  window.__fgx = {
-    loops: l => { loops = l; outer = l.map(lp => grow(lp, BEV)); go(); },
+  /* v0.4.4: add to the hooks rather than replace them, so the closing section's (set above) keep running */
+  const prevS = window.__fgx || {};
+  window.__fgx = Object.assign({}, prevS, {
+    loops: l => { if (prevS.loops) prevS.loops(l); loops = l; outer = l.map(lp => grow(lp, BEV)); go(); },
     /* before each glass render: while the panel is still below its centred spot, shift the camera's view so the glass stays fixed on screen
        at that spot (the panel is a window onto it), and move the camera's backdrop the other way so the panel's gradient stays put.
        Once the panel reaches the spot, the offset is cleared and the glass travels with the panel as normal */
-    pre: (cam, el) => { const w = el.clientWidth, h = el.clientHeight, r = el.getBoundingClientRect(), dy = r.top - (innerHeight - r.height) / 2;
+    pre: (cam, el) => { if (prevS.pre) prevS.pre(cam, el); const w = el.clientWidth, h = el.clientHeight, r = el.getBoundingClientRect(), dy = r.top - (innerHeight - r.height) / 2;
       const bg = cam.children.find(c => c.isMesh);
       cam.clearViewOffset(); baseP = cam.projectionMatrix.elements.slice();
       if (mq.matches && dy > 0 && w && h) { const e = cam.projectionMatrix.elements; e[9] -= 2 * dy / h; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); if (bg) bg.position.y = -(dy / h) * bg.scale.y; } /* same shift as setViewOffset, done on the matrix directly: setViewOffset misaligns the glass's transmission (refraction) buffer, which showed as a dark square */
       else if (bg) bg.position.y = 0; },
-    frame: (cam, grp, meshes, el) => { host = el; if (!loops && window.__fgxState && window.__fgxState.loops) { loops = window.__fgxState.loops; outer = loops.map(lp => grow(lp, BEV)); } const w = el.clientWidth, h = el.clientHeight;
-      mats = { P: baseP || cam.projectionMatrix.elements.slice(), V: cam.matrixWorldInverse.elements.slice(), M: meshes.map(m => m.matrixWorld.elements.slice()), w, h }; go(); } };
+    frame: (cam, grp, meshes, el) => { if (prevS.frame) prevS.frame(cam, grp, meshes, el); host = el; if (!loops && window.__fgxState && window.__fgxState.loops) { loops = window.__fgxState.loops; outer = loops.map(lp => grow(lp, BEV)); } const w = el.clientWidth, h = el.clientHeight;
+      mats = { P: baseP || cam.projectionMatrix.elements.slice(), V: cam.matrixWorldInverse.elements.slice(), M: meshes.map(m => m.matrixWorld.elements.slice()), w, h }; go(); } });
   /* on scroll, re-render the glass straight away (not at its next 30fps tick) so the glass and the drawing move as one across the seam */
   let sraf = 0; const sync = () => { sraf = 0; const fg = window.__fg; if (fg && host) { const r = host.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) fg.seek(fg.t); } go(); };
   addEventListener('scroll', () => { if (!sraf) sraf = requestAnimationFrame(sync); }, { passive: true }); addEventListener('resize', go); }

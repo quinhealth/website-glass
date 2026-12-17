@@ -133,6 +133,8 @@ function boot(host) {
   new ResizeObserver(resize).observe(panel); resize();
 
   let t = 0, last = performance.now(), on = false;
+  /* v0.4.4: the homepage's closing section can take over the morph once the panel has gone (window.__fgx.morph(t, default)) */
+  const mz = t => (window.__fgx && window.__fgx.morph) ? window.__fgx.morph(t, layoutAt(t), on) : layoutAt(t);
   const frame = () => { window.__fgx?.pre?.(cam, host); renderer.render(scene, cam); window.__fgx?.frame?.(cam, stack, layers, host); };
   apply(0); place(0); frame();
   if (reduce) return;
@@ -140,7 +142,7 @@ function boot(host) {
   renderer.setAnimationLoop(now => {
     if (!on || document.hidden) return;
     const dt = Math.min(.1, (now - last) / 1000); if (dt < 1 / 30) return; /* 30fps is plenty for this slow drift */ last = now; t += dt;
-    apply(layoutAt(t)); place(t); frame();
+    apply(mz(t)); place(t); frame();
   });
-  host.classList.add("on"); window.__fg = { get t() { return t; }, get on() { return on; }, seek: x => { t = x; apply(layoutAt(t)); place(t); frame(); } };
+  host.classList.add("on"); window.__fg = { get t() { return t; }, get on() { return on; }, seek: x => { t = x; apply(mz(t)); place(t); frame(); } };
 }

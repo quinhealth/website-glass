@@ -51,6 +51,7 @@ The bold homepage (Webflow page `/home-bold`): the "new foundation" drawings (To
 
 ## Changes
 
+- **0.4.4**: homepage v5. The bold homepage script adds, where their elements exist: the "How it works" step drawings (into `.process .fd-ill`); the hero's Connect button sliding into the nav once it scrolls away; the closing section (`#endrev`), with the feature glass traced as a turning line blueprint behind the headline (desktop only); and the Lunar glow rising from the bottom of the screen toward the end of the page. The feature glass gets a `__fgx.morph` hook so the closing section can keep it whole once its panel has gone. The statement blueprint now adds its `window.__fgx` hooks to the closing section's instead of replacing them, so both blueprints draw when a page has both.
 - **0.4.3**: phones (below 761px, and touch screens up to 1024px) skip the bold homepage's blueprint: no full-screen canvas and no per-frame hooks into the feature glass. The blueprint was never shown there, and with the WebGL glass running it pushed iOS Safari over its memory limit ("A problem repeatedly occurred"). The rest of the bold homepage is unchanged.
 
 - **0.4.2**: the bold homepage's `pre` hook shifts the feature glass camera by adjusting the projection matrix directly (`elements[9]`) instead of calling `setViewOffset`, which misaligned the glass's transmission (refraction) buffer and showed as a dark square. `lunar-glass.js` is unchanged apart from its version string; 0.4.0 still works with it.

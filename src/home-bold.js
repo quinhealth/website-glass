@@ -147,13 +147,15 @@ document.querySelectorAll('.process .fd-ill').forEach((ph, i) => { if (!art[i]) 
 
 /* 2 once the hero's "Connect with us" scrolls under the nav, the same button slides in at the nav's right edge (desktop only) */
 { const nav = document.querySelector('.nav'), src = document.querySelector('.hero .btn-solid');
-  if (nav && src && !nav.querySelector('.lhb-navcta') && 'IntersectionObserver' in window) {
+  if (nav && src && !nav.querySelector('.lhb-navcta') ) {
     const box = document.createElement('span'); box.className = 'lhb-navcta'; box.setAttribute('aria-hidden', 'true');
-    const a = src.cloneNode(true); a.removeAttribute('id'); a.classList.remove('hero-cta'); a.tabIndex = -1;
+    const a = src.cloneNode(true); a.removeAttribute('id'); a.removeAttribute('style'); a.removeAttribute('data-w-id'); /* Webflow's entrance interaction can leave the hero button's hidden state inline */ a.classList.remove('hero-cta'); a.tabIndex = -1;
     if (!src.getAttribute('href') || src.getAttribute('href') === '#') a.addEventListener('click', e => { e.preventDefault(); src.click(); }); /* same action as the hero's button */
     box.appendChild(a); nav.appendChild(box); nav.classList.add('lhb-has-cta');
-    new IntersectionObserver(es => { const on = !es[0].isIntersecting && es[0].boundingClientRect.top < 0;
-      nav.classList.toggle('lhb-cta-in', on); box.setAttribute('aria-hidden', String(!on)); a.tabIndex = on ? 0 : -1; }, { rootMargin: '-68px 0px 0px 0px' }).observe(src); } }
+    /* v0.4.5: on once the hero's button has gone up behind the nav bar, checked on scroll (the 0.4.4 observer only fired on a fast scroll) */
+    let raf = 0; const tick = () => { raf = 0; const on = src.getBoundingClientRect().bottom < nav.getBoundingClientRect().bottom;
+      nav.classList.toggle('lhb-cta-in', on); box.setAttribute('aria-hidden', String(!on)); a.tabIndex = on ? 0 : -1; };
+    const go = () => { if (!raf) raf = requestAnimationFrame(tick); }; addEventListener('scroll', go, { passive: true }); addEventListener('resize', go); tick(); } }
 
 /* 4 the Lunar glow: 0 until the feature panel reaches the bottom of the screen, easing up to full at the very bottom of the page */
 { const feat = document.querySelector('.feature');

@@ -28,7 +28,7 @@ function start() {
   built = true;
   const coarse = matchMedia('(pointer: coarse)').matches; /* touch devices (tablets): lower resolution cap */
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' }); /* no MSAA on the main canvas: the glass passes are already smoothed */ } catch (e) { return true; }
+  try { renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'default' /* v0.4.5: was 'high-performance'; on dual-GPU Macs Chrome can drop that context when it switches GPU while the page sits idle, then rebuild it mid-scroll */ }); /* no MSAA on the main canvas: the glass passes are already smoothed */ } catch (e) { return true; }
   let dirty = 1; /* set when a texture finishes drawing, so the next frame redraws */
   const W0 = 1920, H0 = 1080, D = 540 / Math.tan(13.5 * Math.PI / 180), OX = 960, OY = 486; /* the stage's CSS perspective and its 50% 45% origin */
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -38,7 +38,7 @@ function start() {
   Object.assign(cv.style, { position: 'absolute', left: 0, top: 0, width: W0 + 'px', height: H0 + 'px', opacity: 0, visibility: 'hidden', pointerEvents: 'none' });
   stage.insertBefore(cv, $('cursor'));
   let lost = false; /* if the browser drops the WebGL context (memory pressure), fall back to the CSS sheets instead of a blank canvas */
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; shown = false; cv.style.visibility = 'hidden'; cv.style.opacity = 0; world.style.visibility = ''; dbg('webgl-lost', {}); }); cv.addEventListener('webglcontextrestored', () => { lost = false; lastSig = ''; dirty = 1; dbg('webgl-restored', {}); });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; shown = false; cv.style.visibility = 'hidden'; cv.style.opacity = 0; world.style.visibility = ''; dbg('webgl-lost', {}); }); cv.addEventListener('webglcontextrestored', () => { dbg('webgl-restored', { kept: 'css' }); }); /* v0.4.5: stay on the CSS sheets once the context has gone: a restored context has to recompile and re-upload everything, which showed as flicker on the next scroll */
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);

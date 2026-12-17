@@ -17,7 +17,7 @@ function boot(host) {
   const panel = host.parentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: false, powerPreference: 'high-performance' }); }
+  try { renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: false, powerPreference: 'default' /* v0.4.5: was 'high-performance'; on dual-GPU Macs Chrome can drop that context when it switches GPU while the page sits idle, then rebuild it mid-scroll */ }); }
   catch (e) { host.remove(); return; } /* no WebGL: the CSS gradient panel stays as it was */
   renderer.setPixelRatio(lite ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
